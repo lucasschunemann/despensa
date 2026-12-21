@@ -136,6 +136,7 @@ interface ScreenProps {
 export function Screen({ title, subtitle, aside, children, footer, scrollRef, onScroll, trailing, className = '' }: ScreenProps) {
   const shell = useContext(Shell)
   const [scrolled, setScrolled] = useState(false)
+  const lastTop = useRef(0)
 
   return (
     <section className={`screen ${className}`.trim()}>
@@ -163,6 +164,12 @@ export function Screen({ title, subtitle, aside, children, footer, scrollRef, on
         onScroll={(event) => {
           const el = event.currentTarget
           setScrolled(el.scrollTop > 36)
+          // descendo a lista, a barra de abas encolhe; subindo ou no começo, volta inteira
+          const top = Math.max(0, Math.min(el.scrollTop, el.scrollHeight - el.clientHeight))
+          if (Math.abs(top - lastTop.current) > 6 || top < 12) {
+            document.documentElement.dataset.bar = top > 48 && top > lastTop.current ? 'compact' : 'full'
+            lastTop.current = top
+          }
           onScroll?.(el)
         }}
       >

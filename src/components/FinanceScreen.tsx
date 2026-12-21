@@ -147,6 +147,19 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
   return (
     <Screen
       title="contas"
+      aside={(
+        <div className="month-bar">
+          <button className="icon-button" onClick={() => goMonth(-1)} aria-label="Mês anterior"><Icon name="left" size={18} /></button>
+          <div className="month-name" aria-live="polite">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.span key={month} initial={{ opacity: 0, y: reduced ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : -6 }} transition={{ duration: 0.16 }}>
+                {monthLabel(month)}
+              </motion.span>
+            </AnimatePresence>
+          </div>
+          <button className="icon-button" onClick={() => goMonth(1)} aria-label="Próximo mês"><Icon name="right" size={18} /></button>
+        </div>
+      )}
       scrollRef={scroller}
       onScroll={(el) => { nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }}
       footer={
@@ -196,23 +209,13 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
         </Dock>
       }
     >
-      <div className="month-bar">
-        <button className="icon-button" onClick={() => goMonth(-1)} aria-label="Mês anterior"><Icon name="left" size={18} /></button>
-        <div className="month-name" aria-live="polite">
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span key={month} initial={{ opacity: 0, y: reduced ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : -6 }} transition={{ duration: 0.16 }}>
-              {monthLabel(month)}
-            </motion.span>
-          </AnimatePresence>
-        </div>
-        <button className="icon-button" onClick={() => goMonth(1)} aria-label="Próximo mês"><Icon name="right" size={18} /></button>
-        {!isCurrentMonth(month) && <button className="link-button" onClick={() => { sound.tick(); haptic('light'); onMonthChange(monthKey()) }}>hoje</button>}
-      </div>
-
       <section className="hero">
+        <div className="hero-top">
         <p className="hero-label">
           {scrub !== null ? `vence até dia ${scrub}` : `${summary.pendingCents > 0 ? 'falta pagar' : summary.totalCents > 0 ? 'mês pago' : 'nada lançado'}${filter !== 'all' ? ` em ${filterTitle}` : ''}`}
         </p>
+          {!isCurrentMonth(month) && <button className="link-button" onClick={() => { sound.tick(); haptic('light'); onMonthChange(monthKey()) }}>hoje</button>}
+        </div>
         <Money className="hero-value" cents={scrub !== null ? dueUntil(shown, scrub) : summary.pendingCents > 0 ? summary.pendingCents : summary.paidCents} />
         {shown.length > 0 && <MonthStrip key={month} expenses={shown} month={month} onScrub={setScrub} />}
         {shown.length > 0 && (

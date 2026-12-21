@@ -156,3 +156,35 @@ test('o painel do início abre o módulo e trocar rápido de aba não deixa tela
   expect(await page.locator('.screen-content').getAttribute('style') ?? '').not.toContain('transform')
   expect(errors).toEqual([])
 })
+
+test('a lente do menu pode ser arrastada até outra aba', async ({ page }) => {
+  await open(page)
+  const box = (await page.locator('.tabs').boundingBox())!
+  const y = box.y + box.height / 2
+  await page.mouse.move(box.x + box.width * 0.125, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.625, y, { steps: 8 })
+  // enquanto o dedo não solta, a tela não muda
+  await expect(page.locator('.layer')).toHaveAttribute('data-layer', 'inicio')
+  await page.mouse.up()
+  await expect(page.getByRole('heading', { level: 1, name: 'contas' })).toBeVisible()
+  await expect(page.locator('.tab[aria-current="page"]')).toHaveAccessibleName(/^contas/)
+})
+
+test('o menu encolhe ao descer a lista e volta ao subir', async ({ page }) => {
+  await open(page, '&contas=1')
+  const html = page.locator('html')
+  const scrollTo = (top: number) => page.locator('.scroll').evaluate((el, value) => { el.scrollTop = value }, top)
+  await scrollTo(160)
+  await expect(html).toHaveAttribute('data-bar', 'compact')
+  await scrollTo(60)
+  await expect(html).toHaveAttribute('data-bar', 'full')
+})
+
+test('a última linha da lista sobe acima do campo', async ({ page }) => {
+  await open(page, '&contas=1')
+  await page.locator('.scroll').evaluate((el) => { el.scrollTop = el.scrollHeight })
+  const last = (await page.locator('.swipe').last().boundingBox())!
+  const composer = (await page.locator('.composer').boundingBox())!
+  expect(last.y + last.height).toBeLessThanOrEqual(composer.y)
+})

@@ -8,8 +8,9 @@ visual da seção Notion abaixo e as anteriores, no que conflitarem. Detalhes em
 - Cada módulo tem um objeto vivo: **pote** com física no mercado (`Jar.tsx`), **régua do mês** nas contas
   (`MonthStrip.tsx`), **quanto guardar** nos desejos. O início são três painéis com eles.
 - O painel do início cresce até virar a tela (`Stage.tsx`). Algarismos rolam (`Digits.tsx`).
+- Menu em vidro líquido, com lente que se arrasta entre as abas (`TabBar.tsx`), pedido dele no mesmo dia.
 - Verde do ponto do ícone como cor de ação (o azul saiu). Caixa baixa continua.
-- Não voltar à cópia do iOS de 17/10 (cartões do Saúde, listas do Ajustes, barra de vidro): foi rejeitada.
+- Não voltar à cópia do iOS de 17/10 (cartões do Saúde, listas do Ajustes): foi rejeitada.
 - Fila offline, sync, push, hooks e lógica intactos. O desenho do ícone também.
 
 ## Redesign completo (17/10/2026): padrão Notion
