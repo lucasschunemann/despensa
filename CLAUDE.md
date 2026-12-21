@@ -2,6 +2,16 @@
 
 Nome escolhido: **Despensa** — joga com o duplo sentido "despensa" (onde se guarda mantimento) e "des-pensa" (não precisa pensar, é rápido). Reforça a proposta central do produto: tirar o atrito de pensar demais para adicionar um item.
 
+## Redesign (20/12/2026): Apple, a partir do ícone
+Pedido do Lucas: refazer como se a Apple tivesse desenhado, radical e com bastante movimento. **Substitui** o
+visual da seção Notion abaixo e as anteriores, no que conflitarem. Detalhes em DESIGN.md. Resumo:
+- Cada módulo tem um objeto vivo: **pote** com física no mercado (`Jar.tsx`), **régua do mês** nas contas
+  (`MonthStrip.tsx`), **quanto guardar** nos desejos. O início são três painéis com eles.
+- O painel do início cresce até virar a tela (`Stage.tsx`). Algarismos rolam (`Digits.tsx`).
+- Verde do ponto do ícone como cor de ação (o azul saiu). Caixa baixa continua.
+- Não voltar à cópia do iOS de 17/10 (cartões do Saúde, listas do Ajustes, barra de vidro): foi rejeitada.
+- Fila offline, sync, push, hooks e lógica intactos. O desenho do ícone também.
+
 ## Redesign completo (17/10/2026): padrão Notion
 Pedido do Lucas: experiência acima de tudo. Foram testados três caminhos no mesmo dia: a primeira versão
 Notion, um padrão Apple (iOS 26) e um "caderno" com páginas do Notion. O Lucas **rejeitou os dois últimos** e

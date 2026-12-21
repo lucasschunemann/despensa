@@ -1,5 +1,5 @@
-import { AnimatePresence, motion } from 'motion/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Presence } from '../hooks/usePresence'
 import { useViewportFit } from '../hooks/useViewportFit'
 import type { WishesStore } from '../hooks/useWishes'
@@ -25,6 +25,7 @@ interface Props {
 
 export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) {
   const { wishes, savingsCents, ready, error, clearError, add, toggleWant, setLevel, setPrice, rename, setImage, markBought, remove, restore, setSavings } = store
+  const reduced = useReducedMotion()
   const [text, setText] = useState('')
   const [deleted, setDeleted] = useState<Wish | null>(null)
   const [bought, setBought] = useState<Wish | null>(null)
@@ -43,7 +44,13 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
 
   const wanting = sortWishes(wishes.filter((w) => w.status === 'querendo'))
   const got = wishes.filter((w) => w.status === 'comprado').sort((a, b) => (b.bought_at ?? '').localeCompare(a.bought_at ?? ''))
-  const plan = forecast(wanting, savingsCents)
+  // enquanto o dedo arrasta, os meses se rearrumam; só ao soltar o valor é gravado
+  const [draft, setDraft] = useState(savingsCents)
+  useEffect(() => setDraft(savingsCents), [savingsCents])
+  const commitDraft = () => { if (draft !== savingsCents) setSavings(draft) }
+  const savingsMax = Math.max(300000, Math.ceil(savingsCents / 50000) * 50000)
+  const plan = forecast(wanting, draft)
+  const whenOf = (wish: Wish) => whenLabel(plan.get(wish.id)?.monthsAway ?? null)
   const total = totalDream(wanting)
   const last = wanting.at(-1)
   const lastWhen = last ? whenLabel(plan.get(last.id)?.monthsAway ?? null) : null
@@ -109,21 +116,38 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
         </Dock>
       }
     >
-      <section className="summary">
-        <p className="summary-label">sonhar custa</p>
-        <Money className="summary-value" cents={total} />
-        <p className="summary-line is-plain">
-          <span>guardando <InlineAmount cents={savingsCents} label="Quanto dá para guardar por mês" onChange={setSavings} /> por mês</span>
-        </p>
-        <AnimatePresence mode="popLayout" initial={false}>
-          {wanting.length > 0 && (
-            <motion.p key={savingsCents > 0 && lastWhen ? 'fila' : 'sem-meta'} className="summary-note" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              {savingsCents > 0 && lastWhen
-                ? `a fila inteira sai ${lastWhen === 'já dá' ? 'agora' : `em ${lastWhen}`} · ${wanting.length} ${wanting.length === 1 ? 'desejo' : 'desejos'}`
-                : 'defina quanto dá para guardar e eu digo quando cada um sai'}
-            </motion.p>
-          )}
-        </AnimatePresence>
+      <section className="hero">
+        <p className="hero-label">guardando por mês</p>
+        <InlineAmount cents={draft} label="Quanto dá para guardar por mês" onChange={setSavings}>
+          <Money className="hero-value" cents={draft} />
+        </InlineAmount>
+        <input
+          type="range"
+          className="range"
+          aria-label="Guardar por mês"
+          aria-valuetext={formatBRL(draft)}
+          min={0}
+          max={savingsMax}
+          step={5000}
+          value={draft}
+          style={{ '--fill-at': `${(draft / savingsMax) * 100}%` } as CSSProperties}
+          onChange={(e) => {
+            const next = Number(e.target.value)
+            if (Math.floor(next / 10000) !== Math.floor(draft / 10000)) { haptic('light'); sound.tick() }
+            setDraft(next)
+          }}
+          onPointerUp={commitDraft}
+          onTouchEnd={commitDraft}
+          onKeyUp={commitDraft}
+          onBlur={commitDraft}
+        />
+        {wanting.length > 0 && (
+          <p className="summary-note">
+            {draft > 0 && lastWhen
+              ? `${wanting.length} ${wanting.length === 1 ? 'desejo' : 'desejos'}, ${formatBRL(total)}. a fila inteira sai ${lastWhen === 'já dá' ? 'agora' : `em ${lastWhen}`}.`
+              : 'arraste para dizer quanto dá para guardar e ver quando cada um sai.'}
+          </p>
+        )}
       </section>
 
       {error && <button className="banner" onClick={clearError}>{error}</button>}
@@ -132,11 +156,20 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
 
       <ul className="list wish-list">
         <AnimatePresence initial={false} mode="popLayout">
-          {wanting.map((wish) => (
-            <SwipeRow key={wish.id} lead={{ label: 'realizar', onTrigger: () => handleBought(wish) }} onRemove={() => handleRemove(wish)} onPress={() => setEditing(wish)}>
-              <WishRow wish={wish} me={me} when={whenLabel(plan.get(wish.id)?.monthsAway ?? null)} onToggleWant={toggleWant} />
-            </SwipeRow>
-          ))}
+          {wanting.flatMap((wish, i) => {
+            const when = whenOf(wish)
+            const heading = when && when !== (i > 0 ? whenOf(wanting[i - 1]) : null)
+            return [
+              heading && (
+                <motion.li key={`em-${when}`} layout={reduced ? false : 'position'} className="wish-when" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ type: 'spring', stiffness: 420, damping: 38 }}>
+                  <h2>{when === 'já dá' ? 'já dá para comprar' : when}</h2>
+                </motion.li>
+              ),
+              <SwipeRow key={wish.id} lead={{ label: 'realizar', onTrigger: () => handleBought(wish) }} onRemove={() => handleRemove(wish)} onPress={() => setEditing(wish)}>
+                <WishRow wish={wish} me={me} onToggleWant={toggleWant} />
+              </SwipeRow>,
+            ]
+          })}
         </AnimatePresence>
       </ul>
 
@@ -147,7 +180,7 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
             <AnimatePresence initial={false} mode="popLayout">
               {got.map((wish) => (
                 <SwipeRow key={wish.id} onRemove={() => handleRemove(wish)} onPress={() => setEditing(wish)}>
-                  <WishRow wish={wish} me={me} when={null} onToggleWant={toggleWant} />
+                  <WishRow wish={wish} me={me} onToggleWant={toggleWant} />
                 </SwipeRow>
               ))}
             </AnimatePresence>
@@ -183,14 +216,14 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
   )
 }
 
-function WishRow({ wish, me, when, onToggleWant }: { wish: Wish; me: string; when: string | null; onToggleWant: (wish: Wish) => void }) {
+function WishRow({ wish, me, onToggleWant }: { wish: Wish; me: string; onToggleWant: (wish: Wish) => void }) {
+  const reduced = useReducedMotion()
   const mine = wish.wanted_by.includes(me)
   const bought = wish.status === 'comprado'
-  // preço e vontade numa linha; quando dá para comprar, menor, embaixo
   const meta = bought ? formatBRL(wish.price_cents) : `${formatBRL(wish.price_cents)} · ${WANT_LABEL[wish.want_level]}`
   const note = bought
     ? `comprado${wish.bought_by ? ` por ${wish.bought_by === me ? 'você' : wish.bought_by}` : ''}`
-    : when ? (when === 'já dá' ? 'já dá para comprar' : `dá em ${when}`) : null
+    : null
   return (
     <div className={`item wish${bought ? ' is-done' : ''}`}>
       <span className="wish-photo" aria-hidden>
@@ -208,7 +241,9 @@ function WishRow({ wish, me, when, onToggleWant }: { wish: Wish; me: string; whe
         aria-label={mine ? 'Tirar meu coração' : 'Também quero'}
         onClick={() => { haptic(mine ? 'light' : 'medium'); onToggleWant(wish) }}
       >
-        <Icon name="heart" size={22} />
+        <motion.span className="want-heart" initial={false} animate={mine && !reduced ? { scale: [1, 1.35, 1] } : { scale: 1 }} transition={{ duration: 0.36, ease: [0.32, 0.72, 0, 1] }}>
+          <Icon name="heart" size={24} />
+        </motion.span>
         {wish.wanted_by.length > 0 && <span className="want-who">{wish.wanted_by.map((person) => <Avatar key={person} person={person} size={16} />)}</span>}
       </button>
     </div>

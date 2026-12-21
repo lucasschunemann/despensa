@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
+import { useRef, useState, type ReactNode } from 'react'
 import type { ExpensesStore } from '../hooks/useExpenses'
 import type { ItemsStore } from '../hooks/useItems'
 import type { WishesStore } from '../hooks/useWishes'
@@ -11,8 +12,13 @@ import { sound } from '../lib/sound'
 import { PEOPLE } from '../lib/types'
 import { forecast, sortWishes, whenLabel } from '../lib/wishes'
 import { Avatar } from './Avatar'
+import { Digits } from './Digits'
+import { Jar } from './Jar'
+import { jarItem } from './ListScreen'
+import { Money } from './Money'
+import { MonthStrip } from './MonthStrip'
 import type { View } from './TabBar'
-import { Composer, Group, Icon, Row, Screen, Segmented } from './ui'
+import { Composer, Dock, Icon, Screen, Segmented } from './ui'
 
 type CaptureMode = 'lista' | 'contas' | 'desejos'
 
@@ -21,6 +27,8 @@ interface Props {
   items: ItemsStore
   expenses: ExpensesStore
   wishes: WishesStore
+  /** mês que está carregado em `expenses` */
+  month: string
   onOpen: (view: View) => void
 }
 
@@ -40,7 +48,7 @@ const CAPTURE: Record<CaptureMode, { aria: string; placeholder: string; action: 
   desejos: { aria: 'Adicionar desejo', placeholder: 'poltrona 1.490', action: 'Adicionar desejo', where: 'nos desejos' },
 }
 
-export function HomeScreen({ me, items, expenses, wishes, onOpen }: Props) {
+export function HomeScreen({ me, items, expenses, wishes, month: currentMonth, onOpen }: Props) {
   useViewportFit()
   const input = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<CaptureMode>('lista')
@@ -100,20 +108,30 @@ export function HomeScreen({ me, items, expenses, wishes, onOpen }: Props) {
     onOpen(view)
   }
 
+  const names = pendingItems.slice(0, 4).map((item) => item.name.toLowerCase())
+  const rest = pendingItems.length - names.length
+  const missing = names.length ? `${names.join(', ')}${rest > 0 ? ` e mais ${rest}` : ''}` : cartItems.length ? 'tudo no carrinho' : 'nada faltando'
+
   return (
-    <Screen title={`${greeting()}, ${me}`} subtitle={TODAY.format(new Date())}>
-      <Group title="adicionar" className="capture">
-        <div className="capture-body">
-          <Segmented
-            label="Onde adicionar"
-            value={mode}
-            onChange={selectMode}
-            options={[
-              { value: 'lista', label: 'mercado' },
-              { value: 'contas', label: 'conta' },
-              { value: 'desejos', label: 'desejo' },
-            ]}
-          />
+    <Screen
+      title={`${greeting()}, ${me}`}
+      subtitle={TODAY.format(new Date())}
+      className="home"
+      footer={
+        <Dock>
+          <div className="capture-top">
+            <Segmented
+              label="Onde adicionar"
+              value={mode}
+              onChange={selectMode}
+              options={[
+                { value: 'lista', label: 'mercado' },
+                { value: 'contas', label: 'conta' },
+                { value: 'desejos', label: 'desejo' },
+              ]}
+            />
+            <p className="capture-hint" role="status">{hint}</p>
+          </div>
           <Composer
             inputRef={input}
             value={entry}
@@ -124,58 +142,64 @@ export function HomeScreen({ me, items, expenses, wishes, onOpen }: Props) {
             label={CAPTURE[mode].aria}
             sendLabel={CAPTURE[mode].action}
           />
-          <p className="capture-hint" role="status">{hint}</p>
-        </div>
-      </Group>
+        </Dock>
+      }
+    >
+      <div className="tiles">
+        <Tile view="lista" onOpen={open} className="is-wide">
+          <span className="tile-text">
+            <span className="tile-name">mercado</span>
+            <span className="tile-value">{ready ? <><Digits text={String(pendingItems.length)} /> {pendingItems.length === 1 ? 'item' : 'itens'}</> : ''}</span>
+            <span className="tile-note">{ready ? missing : ''}</span>
+          </span>
+          {ready && <Jar size={96} items={cartItems.map(jarItem)} />}
+        </Tile>
 
-      <Group title="resumo">
-        <Row
-          icon={<Icon name="basket" size={20} />}
-          title="mercado"
-          detail={cartItems.length ? `${cartItems.length} no carrinho` : undefined}
-          value={!ready ? '' : pendingItems.length ? `${pendingItems.length} ${pendingItems.length === 1 ? 'item' : 'itens'}` : 'lista limpa'}
-          chevron
-          onClick={() => open('lista')}
-        />
-        <Row
-          icon={<Icon name="receipt" size={20} />}
-          title="contas"
-          detail={nextBill ? `${nextBill.title}${nextBill.due_day ? ` · dia ${nextBill.due_day}` : ''}` : undefined}
-          value={!ready ? '' : month.pendingCents ? formatBRL(month.pendingCents) : 'tudo pago'}
-          chevron
-          onClick={() => open('contas')}
-        />
-        <Row
-          icon={<Icon name="heart" size={20} />}
-          title="desejos"
-          detail={nextWish ? `${nextWish.title}${nextWhen ? ` · ${nextWhen === 'já dá' ? nextWhen : `dá em ${nextWhen}`}` : ''}` : undefined}
-          value={!ready ? '' : queue.length ? `${queue.length} ${queue.length === 1 ? 'desejo' : 'desejos'}` : 'nenhum'}
-          chevron
-          onClick={() => open('desejos')}
-        />
-      </Group>
+        <Tile view="contas" onOpen={open}>
+          <span className="tile-name">contas</span>
+          <span className="tile-value is-money">{!ready ? '' : month.pendingCents ? <Money cents={month.pendingCents} /> : 'tudo pago'}</span>
+          <span className={`tile-note${overdue ? ' is-late' : ''}`}>
+            {overdue > 0 ? `${overdue} ${overdue === 1 ? 'atrasada' : 'atrasadas'}` : nextBill ? `${nextBill.title.toLowerCase()}${nextBill.due_day ? `, dia ${nextBill.due_day}` : ''}` : ''}
+          </span>
+          <MonthStrip mini expenses={expenses.expenses} month={currentMonth} />
+        </Tile>
 
-      {(overdue > 0 || month.debt) && (
-        <Group title="atenção">
-          {overdue > 0 && (
-            <Row
-              icon={<Icon name="bell" size={20} />}
-              title={`${overdue} ${overdue === 1 ? 'conta atrasada' : 'contas atrasadas'}`}
-              danger
-              chevron
-              onClick={() => open('contas')}
-            />
-          )}
-          {month.debt && (
-            <Row
-              icon={<Avatar person={month.debt.from} size={26} />}
-              title={month.debt.from === me ? `você deve ${formatBRL(month.debt.cents)} para ${month.debt.to}` : `${month.debt.from} te deve ${formatBRL(month.debt.cents)}`}
-              chevron
-              onClick={() => open('contas')}
-            />
-          )}
-        </Group>
+        <Tile view="desejos" onOpen={open}>
+          <span className="tile-name">desejos</span>
+          <span className="tile-value is-title">{!ready ? '' : nextWish ? nextWish.title.toLowerCase() : 'nenhum ainda'}</span>
+          <span className="tile-note">{nextWish ? (nextWhen ? (nextWhen === 'já dá' ? 'já dá para comprar' : `dá em ${nextWhen}`) : formatBRL(nextWish.price_cents)) : ''}</span>
+          <span className="tile-photos" aria-hidden>
+            {queue.slice(0, 3).map((wish) => (
+              <span key={wish.id} className="wish-photo">{wish.image_url ? <img src={wish.image_url} alt="" draggable={false} /> : wish.title.charAt(0).toUpperCase()}</span>
+            ))}
+          </span>
+        </Tile>
+      </div>
+
+      {month.debt && (
+        <button type="button" className="home-debt" onClick={() => open('contas')}>
+          <Avatar person={month.debt.from} size={32} />
+          <span>{month.debt.from === me ? <>você deve <strong>{formatBRL(month.debt.cents)}</strong> para {month.debt.to}</> : <>{month.debt.from} te deve <strong>{formatBRL(month.debt.cents)}</strong></>}</span>
+          <Icon name="right" size={16} className="row-chevron" />
+        </button>
       )}
     </Screen>
+  )
+}
+
+/** Painel do início. Ao abrir, ele mesmo cresce até virar a tela (Stage). */
+function Tile({ view, onOpen, className = '', children }: { view: View; onOpen: (view: View) => void; className?: string; children: ReactNode }) {
+  const reduced = useReducedMotion()
+  return (
+    <motion.button
+      type="button"
+      className={`tile ${className}`.trim()}
+      data-tile={view}
+      whileTap={reduced ? undefined : { scale: 0.965 }}
+      transition={{ type: 'spring', stiffness: 520, damping: 30 }}
+      onClick={() => { sound.open(); onOpen(view) }}
+    >
+      {children}
+    </motion.button>
   )
 }

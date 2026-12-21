@@ -121,6 +121,8 @@ export function Icon({ name, size = 22, className = '' }: { name: IconName; size
 interface ScreenProps {
   title: string
   subtitle?: ReactNode
+  /** o objeto vivo da tela, à direita do título (o pote) */
+  aside?: ReactNode
   children: ReactNode
   /** composer e avisos presos embaixo */
   footer?: ReactNode
@@ -131,12 +133,13 @@ interface ScreenProps {
   className?: string
 }
 
-export function Screen({ title, subtitle, children, footer, scrollRef, onScroll, trailing, className = '' }: ScreenProps) {
+export function Screen({ title, subtitle, aside, children, footer, scrollRef, onScroll, trailing, className = '' }: ScreenProps) {
   const shell = useContext(Shell)
   const [scrolled, setScrolled] = useState(false)
 
   return (
     <section className={`screen ${className}`.trim()}>
+      <div className="screen-content">
       <header className={`navbar${scrolled ? ' is-scrolled' : ''}`}>
         <span className="navbar-title" aria-hidden>{title}</span>
         <div className="navbar-actions">
@@ -164,10 +167,14 @@ export function Screen({ title, subtitle, children, footer, scrollRef, onScroll,
         }}
       >
         <div className="screen-head">
-          <h1>{title}</h1>
-          {subtitle && <p className="screen-sub">{subtitle}</p>}
+          <div className="screen-heading">
+            <h1>{title}</h1>
+            {subtitle && <div className="screen-sub">{subtitle}</div>}
+          </div>
+          {aside}
         </div>
         {children}
+      </div>
       </div>
       {footer}
     </section>
@@ -272,7 +279,8 @@ export function SwipeRow({ children, lead, onRemove, onPress, disabled = false, 
   const crossed = useRef(false)
   const opened = useRef(false)
   const spring = reduced ? { duration: 0.1 } : { type: 'spring' as const, stiffness: 420, damping: 36, mass: 0.8 }
-  const leadOpacity = useTransform(x, [0, TRIGGER * 0.5, TRIGGER], [0, 0.4, 1])
+  const leadOpacity = useTransform(x, [0, 8, TRIGGER], [0, 0.55, 1])
+  const leadScale = useTransform(x, [0, TRIGGER - 6, TRIGGER, TRIGGER + 12], [0.7, 0.9, 1.12, 1])
   const trailOpacity = useTransform(x, [-REVEAL, -12, 0], [1, 0, 0])
 
   const close = () => {
@@ -299,12 +307,12 @@ export function SwipeRow({ children, lead, onRemove, onPress, disabled = false, 
     <motion.li
       layout={reduced ? false : 'position'}
       className={`swipe ${className}`.trim()}
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, height: 0, transition: { duration: 0.22, ease: [0.4, 0, 0.2, 1] } }}
+      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 44, scale: 0.94 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, height: 0, transition: { duration: 0.24, ease: [0.32, 0.72, 0, 1] } }}
       transition={spring}
     >
-      {lead && <motion.span className="swipe-lead" style={{ opacity: leadOpacity }} aria-hidden>{lead.label}</motion.span>}
+      {lead && <motion.span className="swipe-lead" style={{ opacity: leadOpacity }} aria-hidden><motion.span style={{ scale: leadScale }}><Icon name="check" size={20} />{lead.label}</motion.span></motion.span>}
       {onRemove && (
         <motion.button
           type="button"
@@ -397,6 +405,7 @@ export function Sheet({ open, onClose, title, children, onClosed }: { open: bool
     const previous = document.activeElement as HTMLElement | null
     const shell = document.querySelector<HTMLElement>('.shell')
     if (shell) shell.inert = true
+    document.documentElement.dataset.sheet = 'open'
     const frame = requestAnimationFrame(() => {
       const field = panel.current?.querySelector<HTMLElement>('[data-autofocus]')
       ;(field ?? panel.current)?.focus({ preventScroll: true })
@@ -404,6 +413,7 @@ export function Sheet({ open, onClose, title, children, onClosed }: { open: bool
     return () => {
       cancelAnimationFrame(frame)
       if (shell) shell.inert = false
+      delete document.documentElement.dataset.sheet
       previous?.focus?.()
     }
   }, [open])
@@ -429,7 +439,7 @@ export function Sheet({ open, onClose, title, children, onClosed }: { open: bool
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
-            transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 40 }}
+            transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 360, damping: 36 }}
             drag={reduced ? false : 'y'}
             dragControls={controls}
             dragListener={false}
@@ -549,9 +559,16 @@ interface ComposerProps {
 
 export function Composer({ value, onChange, onSubmit, canSubmit, placeholder, label, sendLabel = 'Adicionar', leading, chip, onFocus, inputRef }: ComposerProps) {
   const reduced = useReducedMotion()
+  const field = useRef<HTMLDivElement>(null)
+  const send = () => {
+    if (!canSubmit) return
+    // o campo responde ao envio, como quem empurra o texto para cima
+    if (!reduced) field.current?.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.97)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
+    onSubmit()
+  }
   return (
-    <form className="composer" onSubmit={(event) => { event.preventDefault(); if (canSubmit) onSubmit() }}>
-      <div className="composer-field">
+    <form className="composer" onSubmit={(event) => { event.preventDefault(); send() }}>
+      <div className="composer-field" ref={field}>
         {leading}
         <input
           ref={inputRef}

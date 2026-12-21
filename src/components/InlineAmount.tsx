@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { formatBRL, toCents } from '../lib/money'
 
 // Valor que vira campo ao tocar: usado no cofre e no preço do desejo.
@@ -6,10 +6,13 @@ export function InlineAmount({
   cents,
   label,
   onChange,
+  children,
 }: {
   cents: number
   label: string
   onChange: (cents: number) => void
+  /** como mostrar o valor parado; sem isso, texto corrido */
+  children?: ReactNode
 }) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
@@ -53,7 +56,7 @@ export function InlineAmount({
         setEditing(true)
       }}
     >
-      {formatBRL(cents)}
+      {children ?? formatBRL(cents)}
     </button>
   )
 }

@@ -9,6 +9,7 @@ import { HomeScreen } from '../components/HomeScreen'
 import { ListScreen } from '../components/ListScreen'
 import { Onboarding } from '../components/Onboarding'
 import { ReactionBurst } from '../components/ReactionBurst'
+import { Stage } from '../components/Stage'
 import { TabBar, type View } from '../components/TabBar'
 import { Shell } from '../components/ui'
 import { UserSettingsSheet } from '../components/UserSettingsSheet'
@@ -347,12 +348,16 @@ export default function DemoApp() {
     <Shell.Provider value={{ me: 'Lucas', presence, openSettings: () => setSettingsOpen(true) }}>
       <div className="shell">
         <main className="view">
-          <div className="view-inner" key={view}>
-            {view === 'inicio' && <HomeScreen me="Lucas" items={itemsStore} expenses={expensesStore} wishes={wishesStore} onOpen={changeView} />}
-            {view === 'lista' && <ListScreen store={itemsStore} me="Lucas" onRegisterMarket={(amountCents) => expensesStore.add({ title: 'Mercado', amountCents, dueDay: null }, { paid: true })} />}
-            {view === 'contas' && <FinanceScreen store={expensesStore} me="Lucas" month={month} onMonthChange={setMonth} />}
-            {view === 'desejos' && <WishesScreen store={wishesStore} me="Lucas" presence={presence} onRegisterExpense={(title, amountCents) => expensesStore.add({ title, amountCents, dueDay: null }, { paid: true })} />}
-          </div>
+          <Stage view={view}>
+            {(shown) => (
+              <>
+            {shown === 'inicio' && <HomeScreen me="Lucas" items={itemsStore} expenses={expensesStore} wishes={wishesStore} month={month} onOpen={changeView} />}
+            {shown === 'lista' && <ListScreen store={itemsStore} me="Lucas" onRegisterMarket={(amountCents) => expensesStore.add({ title: 'Mercado', amountCents, dueDay: null }, { paid: true })} />}
+            {shown === 'contas' && <FinanceScreen store={expensesStore} me="Lucas" month={month} onMonthChange={setMonth} />}
+            {shown === 'desejos' && <WishesScreen store={wishesStore} me="Lucas" presence={presence} onRegisterExpense={(title, amountCents) => expensesStore.add({ title, amountCents, dueDay: null }, { paid: true })} />}
+              </>
+            )}
+          </Stage>
         </main>
         <TabBar view={view} onChange={changeView} badges={{ contas: overdueBills }} />
       </div>

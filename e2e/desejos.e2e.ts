@@ -43,5 +43,15 @@ test('realizar arrastando pergunta quanto foi e lança nas contas', async ({ pag
 
 test('o cofre diz quando cada desejo sai', async ({ page }) => {
   await expect(page.locator('.summary-note')).toContainText('a fila inteira sai')
-  await expect(row(page, 'Abajur')).toContainText('dá em')
+  await expect(page.locator('.wish-when').first()).toBeVisible()
+})
+
+test('guardar mais por mês adianta a fila na hora', async ({ page }) => {
+  const slider = page.getByRole('slider', { name: 'Guardar por mês' })
+  await slider.fill('300000')
+  // tudo cabe em um mês: sobra um título só
+  await expect(page.locator('.wish-when')).toHaveCount(1)
+  await slider.fill('0')
+  await expect(page.locator('.wish-when')).toHaveCount(0)
+  await expect(page.locator('.summary-note')).toContainText('arraste')
 })

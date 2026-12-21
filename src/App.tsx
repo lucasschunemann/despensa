@@ -1,5 +1,4 @@
 import type { User } from '@supabase/supabase-js'
-import { motion } from 'motion/react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { AuthScreen, PasswordSetup } from './components/AuthScreen'
 import { Mark } from './components/Avatar'
@@ -8,6 +7,7 @@ import { HomeScreen } from './components/HomeScreen'
 import { ListScreen } from './components/ListScreen'
 import { Onboarding } from './components/Onboarding'
 import { ReactionBurst } from './components/ReactionBurst'
+import { Stage } from './components/Stage'
 import { TabBar, type View } from './components/TabBar'
 import { Shell } from './components/ui'
 import { UserSettingsSheet } from './components/UserSettingsSheet'
@@ -164,12 +164,16 @@ function Room({ roomId, user, profile, onProfileChange, onSignOut }: { roomId: s
     <Shell.Provider value={{ me: person, presence, openSettings: () => setSettingsOpen(true) }}>
       <div className="shell">
         <main className="view">
-          <motion.div key={view} className="view-inner" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
-            {view === 'inicio' && <HomeScreen me={person} items={items} expenses={expenses} wishes={wishes} onOpen={changeView} />}
-            {view === 'lista' && <ListScreen store={items} me={person} onRegisterMarket={(amountCents) => expenses.add({ title: 'Mercado', amountCents, dueDay: null }, { paid: true })} />}
-            {view === 'contas' && <FinanceScreen store={expenses} me={person} month={month} onMonthChange={setMonth} />}
-            {view === 'desejos' && <WishesScreen store={wishes} me={person} presence={presence} onRegisterExpense={(title, amountCents) => expenses.add({ title, amountCents, dueDay: null }, { paid: true })} />}
-          </motion.div>
+          <Stage view={view}>
+            {(shown) => (
+              <>
+                {shown === 'inicio' && <HomeScreen me={person} items={items} expenses={expenses} wishes={wishes} month={month} onOpen={changeView} />}
+                {shown === 'lista' && <ListScreen store={items} me={person} onRegisterMarket={(amountCents) => expenses.add({ title: 'Mercado', amountCents, dueDay: null }, { paid: true })} />}
+                {shown === 'contas' && <FinanceScreen store={expenses} me={person} month={month} onMonthChange={setMonth} />}
+                {shown === 'desejos' && <WishesScreen store={wishes} me={person} presence={presence} onRegisterExpense={(title, amountCents) => expenses.add({ title, amountCents, dueDay: null }, { paid: true })} />}
+              </>
+            )}
+          </Stage>
         </main>
         <TabBar view={view} onChange={changeView} badges={{ contas: overdueBills }} />
       </div>

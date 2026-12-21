@@ -12,6 +12,7 @@ import { PEOPLE } from '../lib/types'
 import { Avatar } from './Avatar'
 import { FolderChips, FolderSheet, MoveSheet, type FolderFilter } from './FinanceFolders'
 import { Money } from './Money'
+import { dueUntil, MonthStrip } from './MonthStrip'
 import { Rolling } from './Rolling'
 import { Check, Composer, Dock, Done, Empty, Icon, Screen, Segmented, Sheet, Skeleton, SwipeRow, Toast } from './ui'
 
@@ -43,6 +44,8 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
   const [selecting, setSelecting] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [moving, setMoving] = useState(false)
+  /** dia sob o dedo na régua do mês */
+  const [scrub, setScrub] = useState<number | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const nearBottom = useRef(false)
 
@@ -63,7 +66,6 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
   const done = expenses.length > 0 && expenses.every((expense) => expense.status === 'pago')
   const activeFolder = folders.find((folder) => folder.id === filter)
   const filterTitle = filter === 'all' ? 'todas as contas' : filter === 'unfiled' ? 'sem pasta' : activeFolder?.name ?? 'pasta'
-  const progress = summary.totalCents > 0 ? summary.paidCents / summary.totalCents : 0
   const entry = parseExpenseEntry(text)
   const today = new Date().getDate()
 
@@ -85,7 +87,7 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
     const timer = setTimeout(() => setClosing(false), 1900)
     return () => clearTimeout(timer)
   }, [done, ready])
-  useEffect(() => { wasDone.current = null }, [month])
+  useEffect(() => { wasDone.current = null; setScrub(null) }, [month])
 
   const goMonth = (delta: number) => {
     sound.tick()
@@ -207,16 +209,18 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
         {!isCurrentMonth(month) && <button className="link-button" onClick={() => { sound.tick(); haptic('light'); onMonthChange(monthKey()) }}>hoje</button>}
       </div>
 
-      <section className="summary">
-        <p className="summary-label">{summary.pendingCents > 0 ? 'falta pagar' : summary.totalCents > 0 ? 'mês pago' : 'nada lançado'}{filter !== 'all' ? ` · ${filterTitle}` : ''}</p>
-        <Money className="summary-value" cents={summary.pendingCents > 0 ? summary.pendingCents : summary.paidCents} />
-        <div className="meter" role="progressbar" aria-label="Contas pagas no mês" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
-          <motion.span initial={false} animate={{ scaleX: progress }} transition={{ type: 'spring', stiffness: 200, damping: 30 }} />
-        </div>
-        <p className="summary-line">
-          <span><Rolling value={paid.length} /> de {shown.length} pagas</span>
-          <span>{formatAmount(summary.paidCents)} de {formatAmount(summary.totalCents)}</span>
+      <section className="hero">
+        <p className="hero-label">
+          {scrub !== null ? `vence até dia ${scrub}` : `${summary.pendingCents > 0 ? 'falta pagar' : summary.totalCents > 0 ? 'mês pago' : 'nada lançado'}${filter !== 'all' ? ` em ${filterTitle}` : ''}`}
         </p>
+        <Money className="hero-value" cents={scrub !== null ? dueUntil(shown, scrub) : summary.pendingCents > 0 ? summary.pendingCents : summary.paidCents} />
+        {shown.length > 0 && <MonthStrip key={month} expenses={shown} month={month} onScrub={setScrub} />}
+        {shown.length > 0 && (
+          <p className="hero-line">
+            <span><Rolling value={paid.length} /> de {shown.length} pagas</span>
+            <span>{formatAmount(summary.paidCents)} de {formatAmount(summary.totalCents)}</span>
+          </p>
+        )}
       </section>
 
       <AnimatePresence initial={false}>
@@ -252,7 +256,7 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
       <ul className="list">
         <AnimatePresence initial={false} mode="popLayout">
           {pending.map((expense) => (
-            <SwipeRow key={expense.id} lead={{ label: 'pagar', onTrigger: () => pay(expense) }} onRemove={() => handleRemove(expense)} onPress={() => (selecting ? toggleSelection(expense) : setEditing(expense))} disabled={selecting}>
+            <SwipeRow key={expense.id} className={scrub !== null && (expense.due_day ?? 99) > scrub ? 'is-dimmed' : ''} lead={{ label: 'pagar', onTrigger: () => pay(expense) }} onRemove={() => handleRemove(expense)} onPress={() => (selecting ? toggleSelection(expense) : setEditing(expense))} disabled={selecting}>
               <BillRow {...rowProps(expense)} overdue={Boolean(expense.due_day && expense.due_day < today && isCurrentMonth(month))} />
             </SwipeRow>
           ))}

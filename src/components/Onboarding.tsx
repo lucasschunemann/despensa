@@ -1,8 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { haptic } from '../lib/haptics'
-import { Mark } from './Avatar'
-import { Icon, type IconName } from './ui'
+import { Jar, type JarItem } from './Jar'
 
 type Props = {
   open: boolean
@@ -11,11 +10,14 @@ type Props = {
   onDismiss: () => void
 }
 
-const STEPS: Array<{ icon: IconName | null; title: string; text: string }> = [
-  { icon: null, title: 'bem-vindo à despensa', text: 'Mercado, contas e desejos da casa, no mesmo lugar para vocês dois.' },
-  { icon: 'plus', title: 'um campo para tudo', text: 'Escreva “2 leite” no mercado, “luz 180 dia 10” nas contas ou “abajur 320” nos desejos. O app entende quantidade, valor e vencimento.' },
-  { icon: 'check', title: 'deslize para agir', text: 'Para a direita, você pega, paga ou realiza. Para a esquerda, apaga, e sempre dá para desfazer.' },
-  { icon: 'repeat', title: 'sempre em dia', text: 'O que um adiciona aparece para o outro na hora. Sem sinal, as alterações ficam guardadas e seguem quando a conexão voltar.' },
+// a cada tela, mais coisas caem no pote
+const SAMPLE: JarItem[] = ['🥛', '🍞', '🧀', '☕', '🍅', '🍌', '🥑', '🥚', '🧻'].map((emoji) => ({ id: `amostra-${emoji}`, emoji }))
+
+const STEPS: Array<{ title: string; text: string }> = [
+  { title: 'bem-vindo à despensa', text: 'Mercado, contas e desejos da casa, no mesmo lugar para vocês dois.' },
+  { title: 'um campo para tudo', text: 'Escreva “2 leite” no mercado, “luz 180 dia 10” nas contas ou “abajur 320” nos desejos. O app entende quantidade, valor e vencimento.' },
+  { title: 'deslize para agir', text: 'Para a direita, você pega, paga ou realiza. Para a esquerda, apaga, e sempre dá para desfazer.' },
+  { title: 'sempre em dia', text: 'O que um adiciona aparece para o outro na hora. Sem sinal, as alterações ficam guardadas e seguem quando a conexão voltar.' },
 ]
 
 /** Apresentação curta, de quatro telas. Pode ser pulada e revista nas configurações. */
@@ -69,6 +71,7 @@ export function Onboarding({ open, name, replay = false, onDismiss }: Props) {
             <button className="link-button" onClick={onDismiss}>{replay ? 'fechar' : 'pular'}</button>
           </div>
           <div className="onboarding-stage">
+            <Jar quiet size={132} items={SAMPLE.slice(0, step * 3)} />
             <AnimatePresence mode="wait" custom={direction} initial={false}>
               <motion.div
                 key={step}
@@ -84,7 +87,6 @@ export function Onboarding({ open, name, replay = false, onDismiss }: Props) {
                 exit="exit"
                 transition={{ duration: reduced ? 0 : 0.2 }}
               >
-                <span className="onboarding-tile" aria-hidden>{current.icon ? <Icon name={current.icon} size={34} /> : <Mark size={38} />}</span>
                 <h2>{step === 0 && !replay ? `${current.title}, ${name}` : current.title}</h2>
                 <p>{current.text}</p>
               </motion.div>

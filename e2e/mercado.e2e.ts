@@ -66,3 +66,14 @@ test('finalizar compra tira o carrinho e lança o valor nas contas', async ({ pa
   await expect(page.locator('.cart')).toHaveCount(0)
   await expect(page.locator('.toast')).toContainText('R$ 123,45')
 })
+
+test('o que é pego cai no pote, e finalizar esvazia', async ({ page }) => {
+  await expect(page.locator('.jar-item')).toHaveCount(3)
+  await row(page, 'Leite').getByRole('checkbox').click()
+  await expect(page.locator('.jar')).toContainText('🥛')
+  await expect(page.locator('.flight')).toHaveCount(0)
+  await page.getByRole('button', { name: 'finalizar compra' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'finalizar' }).click()
+  // só o ponto verde continua lá
+  await expect(page.locator('.jar-item')).toHaveCount(1)
+})

@@ -44,10 +44,10 @@ export function TabBar({ view, onChange, badges }: Props) {
               onChange(tab.id)
             }}
           >
-            <span className="tab-icon">
+            <motion.span className="tab-icon" initial={false} animate={active && !reduced ? { y: [0, -5, 0], scale: [1, 1.12, 1] } : { y: 0, scale: 1 }} transition={{ duration: 0.42, ease: [0.32, 0.72, 0, 1] }}>
               <Icon name={tab.icon} size={25} />
               {badge > 0 && <span className="tab-badge" aria-hidden>{badge > 9 ? '9+' : badge}</span>}
-            </span>
+            </motion.span>
             <span className="tab-label">{tab.label}</span>
           </motion.button>
         )

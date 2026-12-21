@@ -140,3 +140,19 @@ test('os avatares têm fundo transparente', async ({ page }) => {
   // WebP com alfa é VP8L ou VP8X; VP8 puro (lossy sem alfa) não tem transparência
   expect(['VP8L', 'VP8X']).toContain(buf.subarray(12, 16).toString('ascii'))
 })
+
+test('o painel do início abre o módulo e trocar rápido de aba não deixa tela sobrando', async ({ page }) => {
+  const errors = await open(page)
+  await page.locator('[data-tile="contas"]').click()
+  await expect(page.getByRole('heading', { level: 1, name: 'contas' })).toBeVisible()
+  await expect(page.locator('.layer')).toHaveCount(1)
+  // no meio da animação: cada aba interrompe a anterior
+  await page.evaluate(async () => {
+    const tabs = document.querySelectorAll<HTMLElement>('.tab')
+    for (const i of [0, 1, 3, 0, 2]) { tabs[i].click(); await new Promise((r) => setTimeout(r, 60)) }
+  })
+  await expect(page.locator('.layer')).toHaveCount(1)
+  await expect(page.locator('.layer')).toHaveAttribute('data-layer', 'contas')
+  expect(await page.locator('.screen-content').getAttribute('style') ?? '').not.toContain('transform')
+  expect(errors).toEqual([])
+})

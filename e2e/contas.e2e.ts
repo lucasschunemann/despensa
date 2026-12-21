@@ -109,3 +109,18 @@ test('sheet cabe acima do teclado', async ({ page }) => {
   const box = await sheet.boundingBox()
   expect(box!.y).toBeGreaterThanOrEqual(0)
 })
+
+test('passar o dedo na régua do mês mostra quanto vence até o dia', async ({ page }) => {
+  const strip = page.getByRole('slider', { name: 'Quanto vence até o dia' })
+  const box = (await strip.boundingBox())!
+  await page.mouse.move(box.x + 4, box.y + 20)
+  await page.mouse.down()
+  // Academia vence dia 5 e Aluguel dia 10: no meio do dia 7 só a primeira conta
+  const days = Number(await strip.getAttribute('aria-valuemax'))
+  await page.mouse.move(box.x + (box.width / days) * 6.5, box.y + 20, { steps: 4 })
+  await expect(page.locator('.hero-label')).toHaveText('vence até dia 7')
+  await expect(page.locator('.hero-value .sr-only')).toHaveText(/179,00/)
+  await expect(page.locator('.swipe.is-dimmed')).toHaveCount(2)
+  await page.mouse.up()
+  await expect(page.locator('.hero-label')).toHaveText('falta pagar')
+})
