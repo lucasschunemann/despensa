@@ -45,7 +45,7 @@ export function Mark({ size = 20 }: { size?: number }) {
   return (
     <svg className="brand-mark" width={size} height={size} viewBox={`${280 - side / 2} ${top} ${side} ${side}`} aria-hidden>
       <rect x={jar.x} y={jar.y} width={jar.w} height={jar.h} rx={jar.r} fill="none" stroke="currentColor" strokeWidth={jar.stroke} />
-      <circle cx={dot.cx} cy={dot.cy} r={dot.r} fill="var(--mark-dot)" />
+      <circle cx={dot.cx} cy={dot.cy} r={dot.r} fill="var(--accent)" />
     </svg>
   )
 }
@@ -62,7 +62,7 @@ export function AppIcon({ size = 84 }: { size?: number }) {
       <g clipPath={`url(#${id})`}>
         <rect width="560" height="560" fill={ART.paper} />
         <rect x={jar.x} y={jar.y} width={jar.w} height={jar.h} rx={jar.r} fill="none" stroke={ART.ink} strokeWidth={jar.stroke} />
-        <circle cx={dot.cx} cy={dot.cy} r={dot.r} fill={ART.green} />
+        <circle cx={dot.cx} cy={dot.cy} r={dot.r} fill={ART.accent} />
       </g>
       <path d={ICON_SHAPE} fill="none" stroke="#000" strokeOpacity="0.08" strokeWidth="3" />
     </svg>

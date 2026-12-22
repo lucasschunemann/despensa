@@ -16,7 +16,7 @@ export function WishArt({ wish }: { wish: Wish }) {
 const PACE = 112
 
 /**
- * Os desejos como capas de disco: a do meio de frente, as outras de lado, com reflexo no vinho.
+ * Os desejos como capas de disco: a do meio de frente, as outras de lado, com reflexo no chão.
  * Arrastar passa; tocar numa de lado traz para o meio; tocar na do meio abre a edição.
  */
 export function Covers({ wishes, whenOf, onOpen }: { wishes: Wish[]; whenOf: (wish: Wish) => string | null; onOpen: (wish: Wish) => void }) {

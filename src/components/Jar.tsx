@@ -4,7 +4,7 @@ import { ART } from '../lib/brand'
 import { INNER, JAR_STROKE, MAX_BODIES, radiusFor, settle, spawn, step, type Body } from '../lib/jar'
 import { COLUMNS, createLiquid, flowStep, levelFor, slosh, splash, surfaceAt, type Liquid } from '../lib/liquid'
 import { sound } from '../lib/sound'
-import { stir } from './Field'
+import { pulse } from './Ground'
 
 export interface JarItem {
   id: string
@@ -178,7 +178,7 @@ export function Jar({ items, size, progress, full = false, quiet = false }: { it
       if (!known.current?.has(item.id) || bodies.current.some((b) => b.id === item.id && !b.leaving)) return
       wet.current.delete(item.id)
       bodies.current = [...bodies.current.filter((b) => b.id !== item.id), spawn(item.id, item.emoji, radius.current)]
-      if (!quiet) later(170, () => { sound.drop(); stir(0.35, root.current) })
+      if (!quiet) later(170, () => { sound.drop(); pulse(root.current, 0.4) })
       redraw((n) => n + 1)
       wake()
     }))
@@ -195,7 +195,7 @@ export function Jar({ items, size, progress, full = false, quiet = false }: { it
   useLayoutEffect(paint)
 
   useEffect(() => {
-    if (full) { const timer = setTimeout(() => stir(0.9, root.current), 950); return () => clearTimeout(timer) }
+    if (full) { const timer = setTimeout(() => pulse(root.current, 0.8), 950); return () => clearTimeout(timer) }
   }, [full])
 
   useEffect(() => {
@@ -232,6 +232,7 @@ export function Jar({ items, size, progress, full = false, quiet = false }: { it
       transition={{ duration: 0.55, delay: full ? 0.95 : 0, ease: 'easeOut' }}
       aria-hidden
     >
+      <div className="jar-glass" style={{ borderRadius: (R + JAR_STROKE / 2) * k }} />
       <div className="jar-content">
         {bodies.current.map((b) => (
           <span key={b.id} className="jar-item" ref={(node) => { if (node) nodes.current.set(b.id, node); else nodes.current.delete(b.id) }}>
@@ -241,7 +242,6 @@ export function Jar({ items, size, progress, full = false, quiet = false }: { it
       </div>
       <canvas ref={canvas} className="jar-liquid" style={{ width: size, height: (HEIGHT + HEADROOM) * k, top: -HEADROOM * k }} />
       <svg viewBox={`${LEFT - JAR_STROKE / 2} ${TOP - JAR_STROKE / 2} ${WIDTH} ${HEIGHT}`} width={size} height={HEIGHT * k} fill="none" strokeLinecap="round">
-        <rect x={LEFT} y={TOP} width={jar.w} height={jar.h} rx={R} fill="#fff" fillOpacity="0.07" />
         <path d={`M${LEFT + 21} ${TOP + 54}V${BOTTOM - 62}`} stroke="#fff" strokeOpacity="0.34" strokeWidth="7" />
         <path d={`M${LEFT + 21} ${BOTTOM - 46}v3`} stroke="#fff" strokeOpacity="0.34" strokeWidth="7" />
         <path d={GLASS} stroke="currentColor" strokeWidth={JAR_STROKE * 0.6} />
@@ -273,7 +273,7 @@ function pour(canvas: HTMLCanvasElement, liquid: Liquid, drops: Drop[], s: numbe
   const { hx, hy, corner } = INNER
   const top = hy - liquid.level * hy * 2
 
-  c.fillStyle = '#ff6f90'
+  c.fillStyle = '#b32a55'
   for (const d of drops) if (!d.bubble) { c.beginPath(); c.arc(d.x, d.y, d.r, 0, 7); c.fill() }
 
   c.save()
@@ -289,16 +289,16 @@ function pour(canvas: HTMLCanvasElement, liquid: Liquid, drops: Drop[], s: numbe
   }
   // a parede de trás da superfície aparece um pouco acima da frente
   wave(1, -5)
-  c.fillStyle = 'rgba(255, 158, 180, 0.42)'
+  c.fillStyle = 'rgba(196, 84, 120, 0.4)'
   c.fill()
   const body = c.createLinearGradient(0, top, 0, hy)
-  body.addColorStop(0, 'rgba(255, 88, 126, 0.7)')
-  body.addColorStop(0.55, 'rgba(226, 36, 88, 0.78)')
-  body.addColorStop(1, 'rgba(168, 12, 60, 0.88)')
+  body.addColorStop(0, 'rgba(184, 44, 88, 0.66)')
+  body.addColorStop(0.55, 'rgba(150, 26, 64, 0.76)')
+  body.addColorStop(1, 'rgba(112, 14, 44, 0.88)')
   wave(0, 0)
   c.fillStyle = body
   c.fill()
-  c.strokeStyle = 'rgba(255, 214, 224, 0.75)'
+  c.strokeStyle = 'rgba(255, 206, 220, 0.6)'
   c.lineWidth = 2
   c.stroke()
   c.fillStyle = 'rgba(255, 226, 233, 0.6)'

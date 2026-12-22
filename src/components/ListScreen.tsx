@@ -11,7 +11,7 @@ import { sound } from '../lib/sound'
 import type { Item } from '../lib/types'
 import { Avatar } from './Avatar'
 import { Digits } from './Digits'
-import { stir } from './Field'
+import { pulse } from './Ground'
 import { flyToJar, Jar } from './Jar'
 import { Rolling } from './Rolling'
 import { Toss } from './Toss'
@@ -246,7 +246,7 @@ export function ListScreen({ store, me, onRegisterMarket }: Props) {
           sound.complete()
           haptic('success')
           finishShopping()
-          stir(1.2, document.querySelector('.layer:not([inert]) [data-jar]'))
+          pulse(document.querySelector('.layer:not([inert]) [data-jar]'), 0.9)
           setFinishing(false)
           if (cents && onRegisterMarket) {
             onRegisterMarket(cents)

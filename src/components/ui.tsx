@@ -123,9 +123,9 @@ interface ScreenProps {
   subtitle?: ReactNode
   /** o objeto vivo da tela, à direita do título (o pote) */
   aside?: ReactNode
-  /** o que fica sobre o vinho, abaixo do título; o resto vai na folha clara */
+  /** o que fica sobre o chão, abaixo do título; o resto vai na folha */
   hero?: ReactNode
-  /** sem folha: a tela inteira sobre o vinho (início) */
+  /** sem folha: a tela inteira sobre o chão (início) */
   bare?: boolean
   children: ReactNode
   /** composer e avisos presos embaixo */

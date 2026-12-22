@@ -12,7 +12,7 @@ import { WANT_LABEL } from '../lib/types'
 import { forecast, sortWishes, totalDream, whenLabel } from '../lib/wishes'
 import { Avatar } from './Avatar'
 import { Covers, WishArt } from './Covers'
-import { stir } from './Field'
+import { pulse } from './Ground'
 import { InlineAmount } from './InlineAmount'
 import { Money } from './Money'
 import { Composer, Dock, Empty, Icon, Screen, Segmented, Sheet, Skeleton, SwipeRow, Toast } from './ui'
@@ -71,7 +71,7 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
     setEditing(null)
     if (wish.status === 'querendo') {
       sound.shimmer()
-      stir(1.2, document.querySelector('.layer:not([inert]) .covers'))
+      pulse(document.querySelector('.layer:not([inert]) .covers'), 0.8)
       haptic('medium')
       if (onRegisterExpense) setTimeout(() => setBought(wish), 250)
     } else {
@@ -114,7 +114,7 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
               style={{ '--fill-at': `${(draft / savingsMax) * 100}%` } as CSSProperties}
               onChange={(e) => {
                 const next = Number(e.target.value)
-                if (Math.floor(next / 10000) !== Math.floor(draft / 10000)) { haptic('light'); sound.tick(); stir(0.08) }
+                if (Math.floor(next / 10000) !== Math.floor(draft / 10000)) { haptic('light'); sound.tick() }
                 setDraft(next)
               }}
               onPointerUp={commitDraft}

@@ -10,7 +10,7 @@ import { sound } from '../lib/sound'
 import type { Expense } from '../lib/types'
 import { PEOPLE } from '../lib/types'
 import { Avatar } from './Avatar'
-import { stir } from './Field'
+import { pulse } from './Ground'
 import { FolderChips, FolderSheet, MoveSheet, type FolderFilter } from './FinanceFolders'
 import { Money } from './Money'
 import { dueUntil, MonthStrip } from './MonthStrip'
@@ -84,7 +84,7 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
     if (!ready || previous === null || previous || !done) return
     sound.complete()
     haptic('success')
-    stir(1.4, document.querySelector('.layer:not([inert]) .hero-value'))
+    pulse(document.querySelector('.layer:not([inert]) .hero-value'), 0.9)
     setClosing(true)
     const timer = setTimeout(() => setClosing(false), 1900)
     return () => clearTimeout(timer)
@@ -94,12 +94,11 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
   const goMonth = (delta: number) => {
     sound.tick()
     haptic('light')
-    stir(0.4)
     onMonthChange(shiftMonth(month, delta))
   }
 
   const pay = (expense: Expense) => {
-    if (expense.status === 'pendente') { sound.cash(); haptic('medium'); stir(0.8, document.querySelector('.layer:not([inert]) .strip')) } else { sound.undo(); haptic('light') }
+    if (expense.status === 'pendente') { sound.cash(); haptic('medium'); pulse(document.querySelector('.layer:not([inert]) .strip'), 0.6) } else { sound.undo(); haptic('light') }
     togglePaid(expense)
   }
 

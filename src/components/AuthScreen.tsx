@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { continueWith, friendlyAuthError, getSocialProviders, sendPasswordReset, setAccountPassword, signIn, signUp, upgradeAnonymous } from '../lib/auth'
 import { haptic } from '../lib/haptics'
 import { Mark } from './Avatar'
-import { Field } from './Field'
 import { AvatarPicker } from './UserAvatar'
 import { Segmented } from './ui'
 import { supabase } from '../lib/supabase'
@@ -58,8 +57,7 @@ export function AuthScreen({ legacy = false, initialUsername = '' }: { legacy?: 
 
   return (
     <main className="auth">
-      <Field />
-      <div className="auth-intro on-wine">
+      <div className="auth-intro on-ground">
         <div className="auth-brand"><Mark size={30} /><span>despensa</span></div>
         <div className="auth-heading"><h1>{title}</h1><p>{subtitle}</p></div>
       </div>
@@ -132,8 +130,7 @@ export function PasswordSetup({ recovery = false, onDone }: { recovery?: boolean
   }
   return (
     <main className="auth">
-      <Field />
-      <div className="auth-intro on-wine">
+      <div className="auth-intro on-ground">
         <div className="auth-brand"><Mark size={30} /><span>despensa</span></div>
         <div className="auth-heading"><h1>{recovery ? 'nova senha' : 'crie sua senha'}</h1><p>{recovery ? 'Escolha uma senha nova para recuperar a conta.' : 'O e-mail foi confirmado. Falta escolher a senha.'}</p></div>
       </div>

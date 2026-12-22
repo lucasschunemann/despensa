@@ -15,7 +15,7 @@ import { forecast, sortWishes, whenLabel } from '../lib/wishes'
 import { Avatar } from './Avatar'
 import { WishArt } from './Covers'
 import { Digits } from './Digits'
-import { stir } from './Field'
+import { pulse } from './Ground'
 import { Jar } from './Jar'
 import { jarItem } from './ListScreen'
 import { Money } from './Money'
@@ -96,7 +96,7 @@ export function HomeScreen({ me, items, expenses, wishes, month: currentMonth, o
     sound.unlock()
     sound.add()
     haptic('success')
-    stir(0.7, input.current)
+    pulse(input.current, 0.5)
     setEntry('')
   }
 
@@ -121,7 +121,7 @@ export function HomeScreen({ me, items, expenses, wishes, month: currentMonth, o
     <Screen
       title={`${greeting()}, ${me}`}
       subtitle={TODAY.format(new Date())}
-      className="home on-wine"
+      className="home on-ground"
       bare
       footer={
         <Dock>

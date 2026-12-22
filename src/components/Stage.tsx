@@ -1,13 +1,13 @@
 import { animate, useReducedMotion } from 'motion/react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Field, stir } from './Field'
+import { Ground } from './Ground'
 import type { View } from './TabBar'
 
 const ORDER: View[] = ['inicio', 'lista', 'contas', 'desejos']
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 
 /**
- * Troca de tela. O vinho fica parado atrás de tudo. Do início para um módulo, a folha clara sobe e o
+ * Troca de tela. O chão neutro fica parado atrás de tudo. Do início para um módulo, a folha clara sobe e o
  * objeto do módulo (pote, régua, capas) voa do painel até o lugar dele; na volta, faz o caminho
  * inverso. Entre módulos, o conteúdo entra do lado da aba e a folha escorrega até a nova altura.
  */
@@ -87,7 +87,6 @@ export function Stage({ view, children }: { view: View; children: (view: View) =
     }
 
     const paint = (p: number) => steps.forEach((run) => run(p))
-    stir(home ? 0.9 : 0.6)
     paint(0)
     const controls = animate(0, 1, { type: 'spring', stiffness: 210, damping: 26, restDelta: 0.002, onUpdate: paint, onComplete: finish })
     return () => { controls.stop(); clear() }
@@ -95,7 +94,7 @@ export function Stage({ view, children }: { view: View; children: (view: View) =
 
   return (
     <div className="stage" ref={root}>
-      <Field />
+      <Ground />
       {ORDER.filter((id) => id === pair.current || id === pair.leaving).map((id) => {
         const gone = id !== pair.current
         return (

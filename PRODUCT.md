@@ -20,7 +20,7 @@ Dashboards genéricos, excesso de cor, gôndola de produtos em grade (já rejeit
 - Ações frequentes são rápidas; celebrações ficam nos momentos de conclusão.
 - Adicionar exige um campo, inclusive no início.
 - O app comunica o estado verdadeiro: guardado no aparelho, sincronizado, assinatura conectada ou erro.
-- Preservar a identidade de cada módulo sobre a mesma base de vinho e papel.
+- Preservar a identidade de cada módulo dentro de uma base neutra comum, com burgundy de acento.
 - Push é opcional, solicitado por um toque e enviado pelo servidor após salvar a mudança.
 - A primeira visita apresenta o valor da casa compartilhada em menos de um minuto. A apresentação pode ser pulada e reassistida nas configurações.
 

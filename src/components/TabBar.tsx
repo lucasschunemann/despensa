@@ -62,7 +62,6 @@ export function TabBar({ view, onChange, badges }: Props) {
   useEffect(() => {
     target.set(index)
     document.documentElement.dataset.bar = 'full'
-    document.documentElement.dataset.view = TABS[index].id
   }, [index, target])
   // a aba de baixo fica recortada onde a lente está, para o ícone não aparecer em dobro
   useMotionValueEvent(at, 'change', (v) => nav.current?.style.setProperty('--at', v.toFixed(4)))

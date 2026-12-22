@@ -2,15 +2,16 @@
 
 Nome escolhido: **Despensa** — joga com o duplo sentido "despensa" (onde se guarda mantimento) e "des-pensa" (não precisa pensar, é rápido). Reforça a proposta central do produto: tirar o atrito de pensar demais para adicionar um item.
 
-## Redesign (22/12/2026): vinho e papel
-Pedido do Lucas: estilo Apple, burgundy como cor principal, muito movimento. **Substitui** a seção de 20/12
-abaixo e as anteriores, no que conflitarem. Detalhes em DESIGN.md. Resumo:
-- Um fundo vinho vivo (`Field.tsx`, WebGL) atrás de tudo; cada módulo é uma folha clara que sobe por cima. O
-  início é todo vinho.
+## Redesign (22/12/2026): base neutra, burgundy de acento
+Pedido do Lucas: estilo Apple, muito movimento. **Substitui** a seção de 20/12 abaixo e as anteriores, no que
+conflitarem. Detalhes em DESIGN.md. Resumo:
+- Chão neutro (cinza claro ou preto) e uma folha por módulo que sobe por cima. Ele aprovou esta estrutura.
+- **Burgundy `#8E1A3C` é só acento** (ação, marca feita, seleção, líquido do pote). O fundo inteiro em burgundy
+  foi feito no mesmo dia e **rejeitado**: a base é minimalista, clara e escura.
 - Pote de vidro com líquido (nível = progresso da compra), régua do mês que cresce sob o dedo, desejos em
   Cover Flow (`Covers.tsx`). O objeto voa do início até o módulo (`Stage.tsx`).
-- Burgundy no lugar do verde. Atraso é laranja, apagar é vermelho vivo.
-- O ícone instalado continua o desenho do Lucas, com o ponto verde. Só a marca dentro do app usa o tom novo.
+- Atraso é laranja, apagar é vermelho vivo.
+- O ponto do ícone agora é burgundy, autorizado por ele. O resto do desenho não muda.
 - Fila offline, sync, push, hooks e lógica intactos. Caixa baixa continua.
 
 ## Redesign (20/12/2026): Apple, a partir do ícone
@@ -33,7 +34,7 @@ Detalhes em DESIGN.md. Resumo:
 - Sistema único: título grande em caixa baixa, barra de abas embaixo (lateral no computador), listas com gesto, folhas que sobem, campo de adicionar fixo embaixo. Componentes em `src/components/ui.tsx`.
 - Branco, cinzas quentes, régua fina, azul como cor de ação, tema claro e escuro. Textos em caixa baixa.
 - Não voltar ao padrão Apple, ao caderno com propriedades, nem à arte antiga (bilhetes, névoa, grão, letreiro, camarão, créditos, gôndola, jazz).
-- **Ícone (desenho do Lucas)**: pote visto de frente (contorno arredondado preto) com um ponto verde `#3E9E68`, sobre papel `#FAFAF7`. Geometria em `src/lib/brand.ts` e `scripts/icons.mjs`; `node scripts/icons.mjs` gera todos os ícones. `Mark` é o desenho sozinho; `AppIcon` é o ícone recortado. Não mexer no desenho sem o Lucas.
+- **Ícone (desenho do Lucas)**: pote visto de frente (contorno arredondado preto) com um ponto burgundy `#8E1A3C` (era verde), sobre papel `#FAFAF7`. Geometria em `src/lib/brand.ts` e `scripts/icons.mjs`; `node scripts/icons.mjs` gera todos os ícones. `Mark` é o desenho sozinho; `AppIcon` é o ícone recortado. Não mexer no desenho sem o Lucas.
 - Fila offline, sync, push, hooks e lógica intactos. Hooks ganharam `setSplit` e `setLevel`.
 - Testes e2e em `e2e/` (mercado, contas, desejos, geral). `?demo=1&acesso=1` mostra a tela de entrar.
 
