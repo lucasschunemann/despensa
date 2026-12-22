@@ -41,7 +41,7 @@ Pedido do Lucas: uma mescla de Apple e Notion, minimalista, profissional, toda e
 Foco visível, fundo inert sob folhas, Escape fecha, retorno do foco ao gatilho. As linhas do topo são barras de progresso com nome. A tela que está saindo fica inert.
 
 ## Ícone
-Desenho do Lucas: um pote visto de frente, contorno preto `#161616` com cantos arredondados e um ponto burgundy `#8E1A3C` (verde até 22/12/2026, trocado a pedido dele), sobre papel `#FAFAF7`. A geometria fica em `src/lib/brand.ts` e em `scripts/icons.mjs` (tela de 560), e `node scripts/icons.mjs` gera tudo, do jeito que a Apple entrega:
+Desenho do Lucas: um pote visto de frente, contorno preto `#161616` com cantos arredondados e um ponto da mesma cor (já foi verde e burgundy; preto desde 22/12/2026, a pedido dele), sobre papel `#FAFAF7`. A geometria fica em `src/lib/brand.ts` e em `scripts/icons.mjs` (tela de 560), e `node scripts/icons.mjs` gera tudo, do jeito que a Apple entrega:
 - **iPhone e iPad** (`apple-touch-icon.png`, 180px): quadrado cheio e opaco; o sistema recorta os cantos.
 - **Mac e computador** (`icon-192/512.png`): grade do macOS, corpo de 824 em 1024 no formato contínuo da Apple, com sombra suave.
 - **Android** (`maskable-512.png`, `icon-1024.png`): quadrado cheio; o desenho cabe na zona segura.

@@ -2,7 +2,6 @@
 export const ART = {
   paper: '#FAFAF7',
   ink: '#161616',
-  accent: '#8E1A3C',
   jar: { x: 199, y: 171, w: 162, h: 229, r: 46, stroke: 28 },
   dot: { cx: 280, cy: 336, r: 31 },
 }

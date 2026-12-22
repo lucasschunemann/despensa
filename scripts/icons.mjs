@@ -1,5 +1,5 @@
-// Ícone da despensa: um pote visto de frente (contorno arredondado) com um ponto burgundy.
-// Desenho do Lucas (17/10/2026; o ponto era verde até 22/12/2026), refeito em vetor com as medidas do original (tela de 560).
+// Ícone da despensa: um pote visto de frente (contorno arredondado) com um ponto preto.
+// Desenho do Lucas (17/10/2026; o ponto já foi verde e burgundy; preto desde 22/12/2026), refeito em vetor com as medidas do original (tela de 560).
 // Este script gera, a partir da mesma geometria, todos os arquivos de ícone:
 //   node scripts/icons.mjs
 //
@@ -16,7 +16,6 @@ import { writeFile } from 'node:fs/promises'
 export const ART = {
   paper: '#FAFAF7',
   ink: '#161616',
-  accent: '#8E1A3C',
   // contorno: retângulo na linha de centro do traço
   jar: { x: 199, y: 171, w: 162, h: 229, r: 46, stroke: 28 },
   dot: { cx: 280, cy: 336, r: 31 },
@@ -27,7 +26,7 @@ const glyph = (scale = 1, color = null) => {
   // aumenta a partir do centro da tela (280, 280)
   const t = (v) => 280 + (v - 280) * scale
   return `<rect x="${t(jar.x)}" y="${t(jar.y)}" width="${jar.w * scale}" height="${jar.h * scale}" rx="${jar.r * scale}" fill="none" stroke="${color ?? ART.ink}" stroke-width="${jar.stroke * scale}"/>`
-    + `<circle cx="${t(dot.cx)}" cy="${t(dot.cy)}" r="${dot.r * scale}" fill="${color ?? ART.accent}"/>`
+    + `<circle cx="${t(dot.cx)}" cy="${t(dot.cy)}" r="${dot.r * scale}" fill="${color ?? ART.ink}"/>`
 }
 
 /** Formato contínuo dos ícones da Apple: superelipse (n = 5) no lugar do canto redondo comum. */

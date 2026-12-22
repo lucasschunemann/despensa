@@ -12,7 +12,7 @@ Pedido do Lucas: mescla de Apple e Notion, minimalista e profissional, com muito
 - Só o menu de vidro segue o padrão da Apple (`TabBar.tsx`), a pedido dele.
 - **Rejeitados no mesmo dia**: fundo burgundy; pote com líquido, régua do mês, Cover Flow e painéis no início
   ("muita coisa na tela, forçou demais a Apple"). Não voltar.
-- O ícone instalado tem o ponto burgundy `#8E1A3C`. O resto do desenho não muda sem ele.
+- O ponto do ícone agora é preto, como o contorno, a pedido dele. O desenho não muda sem ele.
 - Fila offline, sync, push, hooks e lógica intactos. Caixa baixa continua.
 
 ## Redesign (20/12/2026): Apple, a partir do ícone
@@ -35,7 +35,7 @@ Detalhes em DESIGN.md. Resumo:
 - Sistema único: título grande em caixa baixa, barra de abas embaixo (lateral no computador), listas com gesto, folhas que sobem, campo de adicionar fixo embaixo. Componentes em `src/components/ui.tsx`.
 - Branco, cinzas quentes, régua fina, azul como cor de ação, tema claro e escuro. Textos em caixa baixa.
 - Não voltar ao padrão Apple, ao caderno com propriedades, nem à arte antiga (bilhetes, névoa, grão, letreiro, camarão, créditos, gôndola, jazz).
-- **Ícone (desenho do Lucas)**: pote visto de frente (contorno arredondado preto) com um ponto burgundy `#8E1A3C` (era verde), sobre papel `#FAFAF7`. Geometria em `src/lib/brand.ts` e `scripts/icons.mjs`; `node scripts/icons.mjs` gera todos os ícones. `Mark` é o desenho sozinho; `AppIcon` é o ícone recortado. Não mexer no desenho sem o Lucas.
+- **Ícone (desenho do Lucas)**: pote visto de frente (contorno arredondado preto) com um ponto preto (já foi verde e burgundy), sobre papel `#FAFAF7`. Geometria em `src/lib/brand.ts` e `scripts/icons.mjs`; `node scripts/icons.mjs` gera todos os ícones. `Mark` é o desenho sozinho; `AppIcon` é o ícone recortado. Não mexer no desenho sem o Lucas.
 - Fila offline, sync, push, hooks e lógica intactos. Hooks ganharam `setSplit` e `setLevel`.
 - Testes e2e em `e2e/` (mercado, contas, desejos, geral). `?demo=1&acesso=1` mostra a tela de entrar.
 
