@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { haptic } from '../lib/haptics'
+import { Field, stir } from './Field'
 import { Jar, type JarItem } from './Jar'
 
 type Props = {
@@ -43,6 +44,7 @@ export function Onboarding({ open, name, replay = false, onDismiss }: Props) {
     const next = Math.min(STEPS.length - 1, Math.max(0, step + delta))
     if (next === step) return
     haptic('light')
+    stir(0.7)
     setDirection(delta)
     setStep(next)
   }
@@ -51,7 +53,7 @@ export function Onboarding({ open, name, replay = false, onDismiss }: Props) {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="onboarding"
+          className="onboarding on-wine"
           ref={dialog}
           role="dialog"
           aria-modal="true"
@@ -67,11 +69,12 @@ export function Onboarding({ open, name, replay = false, onDismiss }: Props) {
             if (event.key === 'ArrowLeft') go(-1)
           }}
         >
+          <Field />
           <div className="onboarding-top">
             <button className="link-button" onClick={onDismiss}>{replay ? 'fechar' : 'pular'}</button>
           </div>
           <div className="onboarding-stage">
-            <Jar quiet size={132} items={SAMPLE.slice(0, step * 3)} />
+            <Jar quiet size={168} progress={step / 3} items={SAMPLE.slice(0, step * 3)} />
             <AnimatePresence mode="wait" custom={direction} initial={false}>
               <motion.div
                 key={step}

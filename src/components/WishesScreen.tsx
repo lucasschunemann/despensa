@@ -11,6 +11,8 @@ import type { Wish } from '../lib/types'
 import { WANT_LABEL } from '../lib/types'
 import { forecast, sortWishes, totalDream, whenLabel } from '../lib/wishes'
 import { Avatar } from './Avatar'
+import { Covers, WishArt } from './Covers'
+import { stir } from './Field'
 import { InlineAmount } from './InlineAmount'
 import { Money } from './Money'
 import { Composer, Dock, Empty, Icon, Screen, Segmented, Sheet, Skeleton, SwipeRow, Toast } from './ui'
@@ -69,6 +71,7 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
     setEditing(null)
     if (wish.status === 'querendo') {
       sound.shimmer()
+      stir(1.2, document.querySelector('.layer:not([inert]) .covers'))
       haptic('medium')
       if (onRegisterExpense) setTimeout(() => setBought(wish), 250)
     } else {
@@ -89,6 +92,46 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
   return (
     <Screen
       title="desejos"
+      hero={(
+        <>
+          {wanting.length > 0 && <Covers wishes={wanting} whenOf={whenOf} onOpen={setEditing} />}
+          <section className="hero savings" data-rise>
+            <div className="savings-line">
+              <p className="hero-label">guardando por mês</p>
+              <InlineAmount cents={draft} label="Quanto dá para guardar por mês" onChange={setSavings}>
+                <Money className="savings-value" cents={draft} />
+              </InlineAmount>
+            </div>
+            <input
+              type="range"
+              className="range"
+              aria-label="Guardar por mês"
+              aria-valuetext={formatBRL(draft)}
+              min={0}
+              max={savingsMax}
+              step={5000}
+              value={draft}
+              style={{ '--fill-at': `${(draft / savingsMax) * 100}%` } as CSSProperties}
+              onChange={(e) => {
+                const next = Number(e.target.value)
+                if (Math.floor(next / 10000) !== Math.floor(draft / 10000)) { haptic('light'); sound.tick(); stir(0.08) }
+                setDraft(next)
+              }}
+              onPointerUp={commitDraft}
+              onTouchEnd={commitDraft}
+              onKeyUp={commitDraft}
+              onBlur={commitDraft}
+            />
+            {wanting.length > 0 && (
+              <p className="summary-note">
+                {draft > 0 && lastWhen
+                  ? `${wanting.length} ${wanting.length === 1 ? 'desejo' : 'desejos'}, ${formatBRL(total)}. a fila inteira sai ${lastWhen === 'já dá' ? 'agora' : `em ${lastWhen}`}.`
+                  : 'arraste para dizer quanto dá para guardar e ver quando cada um sai.'}
+              </p>
+            )}
+          </section>
+        </>
+      )}
       scrollRef={scroller}
       onScroll={(el) => { nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }}
       footer={
@@ -116,40 +159,6 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
         </Dock>
       }
     >
-      <section className="hero">
-        <p className="hero-label">guardando por mês</p>
-        <InlineAmount cents={draft} label="Quanto dá para guardar por mês" onChange={setSavings}>
-          <Money className="hero-value" cents={draft} />
-        </InlineAmount>
-        <input
-          type="range"
-          className="range"
-          aria-label="Guardar por mês"
-          aria-valuetext={formatBRL(draft)}
-          min={0}
-          max={savingsMax}
-          step={5000}
-          value={draft}
-          style={{ '--fill-at': `${(draft / savingsMax) * 100}%` } as CSSProperties}
-          onChange={(e) => {
-            const next = Number(e.target.value)
-            if (Math.floor(next / 10000) !== Math.floor(draft / 10000)) { haptic('light'); sound.tick() }
-            setDraft(next)
-          }}
-          onPointerUp={commitDraft}
-          onTouchEnd={commitDraft}
-          onKeyUp={commitDraft}
-          onBlur={commitDraft}
-        />
-        {wanting.length > 0 && (
-          <p className="summary-note">
-            {draft > 0 && lastWhen
-              ? `${wanting.length} ${wanting.length === 1 ? 'desejo' : 'desejos'}, ${formatBRL(total)}. a fila inteira sai ${lastWhen === 'já dá' ? 'agora' : `em ${lastWhen}`}.`
-              : 'arraste para dizer quanto dá para guardar e ver quando cada um sai.'}
-          </p>
-        )}
-      </section>
-
       {error && <button className="banner" onClick={clearError}>{error}</button>}
       {!ready && <Skeleton rows={3} />}
       {ready && wishes.length === 0 && <Empty title="nenhum desejo ainda" hint="escreva abaixo: “abajur 320”. depois abra o desejo para pôr a foto." />}
@@ -227,7 +236,7 @@ function WishRow({ wish, me, onToggleWant }: { wish: Wish; me: string; onToggleW
   return (
     <div className={`item wish${bought ? ' is-done' : ''}`}>
       <span className="wish-photo" aria-hidden>
-        {wish.image_url ? <img src={wish.image_url} alt="" draggable={false} /> : wish.title.charAt(0).toUpperCase()}
+        <WishArt wish={wish} />
       </span>
       <span className="item-text">
         <span className="item-name">{wish.title}</span>

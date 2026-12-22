@@ -153,7 +153,7 @@ test('o painel do início abre o módulo e trocar rápido de aba não deixa tela
   })
   await expect(page.locator('.layer')).toHaveCount(1)
   await expect(page.locator('.layer')).toHaveAttribute('data-layer', 'contas')
-  expect(await page.locator('.screen-content').getAttribute('style') ?? '').not.toContain('transform')
+  for (const part of ['.paper', '.hero-body']) expect(await page.locator(part).getAttribute('style') ?? '').not.toContain('transform')
   expect(errors).toEqual([])
 })
 

@@ -2,6 +2,17 @@
 
 Nome escolhido: **Despensa** — joga com o duplo sentido "despensa" (onde se guarda mantimento) e "des-pensa" (não precisa pensar, é rápido). Reforça a proposta central do produto: tirar o atrito de pensar demais para adicionar um item.
 
+## Redesign (22/12/2026): vinho e papel
+Pedido do Lucas: estilo Apple, burgundy como cor principal, muito movimento. **Substitui** a seção de 20/12
+abaixo e as anteriores, no que conflitarem. Detalhes em DESIGN.md. Resumo:
+- Um fundo vinho vivo (`Field.tsx`, WebGL) atrás de tudo; cada módulo é uma folha clara que sobe por cima. O
+  início é todo vinho.
+- Pote de vidro com líquido (nível = progresso da compra), régua do mês que cresce sob o dedo, desejos em
+  Cover Flow (`Covers.tsx`). O objeto voa do início até o módulo (`Stage.tsx`).
+- Burgundy no lugar do verde. Atraso é laranja, apagar é vermelho vivo.
+- O ícone instalado continua o desenho do Lucas, com o ponto verde. Só a marca dentro do app usa o tom novo.
+- Fila offline, sync, push, hooks e lógica intactos. Caixa baixa continua.
+
 ## Redesign (20/12/2026): Apple, a partir do ícone
 Pedido do Lucas: refazer como se a Apple tivesse desenhado, radical e com bastante movimento. **Substitui** o
 visual da seção Notion abaixo e as anteriores, no que conflitarem. Detalhes em DESIGN.md. Resumo:

@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import type { ExpensesStore } from '../hooks/useExpenses'
 import type { ItemsStore } from '../hooks/useItems'
 import type { WishesStore } from '../hooks/useWishes'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useViewportFit } from '../hooks/useViewportFit'
 import { summarize } from '../lib/balance'
 import { haptic } from '../lib/haptics'
@@ -12,7 +13,9 @@ import { sound } from '../lib/sound'
 import { PEOPLE } from '../lib/types'
 import { forecast, sortWishes, whenLabel } from '../lib/wishes'
 import { Avatar } from './Avatar'
+import { WishArt } from './Covers'
 import { Digits } from './Digits'
+import { stir } from './Field'
 import { Jar } from './Jar'
 import { jarItem } from './ListScreen'
 import { Money } from './Money'
@@ -50,6 +53,7 @@ const CAPTURE: Record<CaptureMode, { aria: string; placeholder: string; action: 
 
 export function HomeScreen({ me, items, expenses, wishes, month: currentMonth, onOpen }: Props) {
   useViewportFit()
+  const tall = useMediaQuery('(min-height: 740px)')
   const input = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<CaptureMode>('lista')
   const [entry, setEntry] = useState('')
@@ -92,6 +96,7 @@ export function HomeScreen({ me, items, expenses, wishes, month: currentMonth, o
     sound.unlock()
     sound.add()
     haptic('success')
+    stir(0.7, input.current)
     setEntry('')
   }
 
@@ -110,13 +115,14 @@ export function HomeScreen({ me, items, expenses, wishes, month: currentMonth, o
 
   const names = pendingItems.slice(0, 4).map((item) => item.name.toLowerCase())
   const rest = pendingItems.length - names.length
-  const missing = names.length ? `${names.join(', ')}${rest > 0 ? ` e mais ${rest}` : ''}` : cartItems.length ? 'tudo no carrinho' : 'nada faltando'
+  const missing = names.length ? `${names.join(', ')}${rest > 0 ? ` e mais ${rest}` : ''}` : cartItems.length ? 'tudo no carrinho' : ''
 
   return (
     <Screen
       title={`${greeting()}, ${me}`}
       subtitle={TODAY.format(new Date())}
-      className="home"
+      className="home on-wine"
+      bare
       footer={
         <Dock>
           <div className="capture-top">
@@ -145,39 +151,42 @@ export function HomeScreen({ me, items, expenses, wishes, month: currentMonth, o
         </Dock>
       }
     >
-      <div className="tiles">
-        <Tile view="lista" onOpen={open} className="is-wide">
-          <span className="tile-text">
-            <span className="tile-name">mercado</span>
-            <span className="tile-value">{ready ? <><Digits text={String(pendingItems.length)} /> {pendingItems.length === 1 ? 'item' : 'itens'}</> : ''}</span>
-            <span className="tile-note">{ready ? missing : ''}</span>
+      <Panel view="lista" onOpen={open} className="basket">
+        <span className="basket-text" data-rise>
+          <span className="tile-name">mercado</span>
+          <span className="basket-count">{ready && <Digits text={String(pendingItems.length)} />}</span>
+          <span className="basket-unit">{!ready ? '' : pendingItems.length === 1 ? 'item para pegar' : 'itens para pegar'}</span>
+          <span className="tile-note">{ready ? missing : ''}</span>
+        </span>
+        {ready && (
+          <span className="jar-slot" data-shared="lista">
+            <Jar size={tall ? 164 : 128} progress={items.items.length ? cartItems.length / items.items.length : 0} items={cartItems.map(jarItem)} />
           </span>
-          {ready && <Jar size={96} items={cartItems.map(jarItem)} />}
-        </Tile>
+        )}
+      </Panel>
 
-        <Tile view="contas" onOpen={open}>
+      <div className="tiles">
+        <Panel view="contas" onOpen={open} className="tile">
           <span className="tile-name">contas</span>
-          <span className="tile-value is-money">{!ready ? '' : month.pendingCents ? <Money cents={month.pendingCents} /> : 'tudo pago'}</span>
+          <span className="tile-value">{!ready ? '' : month.pendingCents ? <Money cents={month.pendingCents} /> : 'tudo pago'}</span>
           <span className={`tile-note${overdue ? ' is-late' : ''}`}>
             {overdue > 0 ? `${overdue} ${overdue === 1 ? 'atrasada' : 'atrasadas'}` : nextBill ? `${nextBill.title.toLowerCase()}${nextBill.due_day ? `, dia ${nextBill.due_day}` : ''}` : ''}
           </span>
-          <MonthStrip mini expenses={expenses.expenses} month={currentMonth} />
-        </Tile>
+          <span className="tile-object" data-shared="contas"><MonthStrip mini expenses={expenses.expenses} month={currentMonth} /></span>
+        </Panel>
 
-        <Tile view="desejos" onOpen={open}>
+        <Panel view="desejos" onOpen={open} className="tile">
           <span className="tile-name">desejos</span>
           <span className="tile-value is-title">{!ready ? '' : nextWish ? nextWish.title.toLowerCase() : 'nenhum ainda'}</span>
           <span className="tile-note">{nextWish ? (nextWhen ? (nextWhen === 'já dá' ? 'já dá para comprar' : `dá em ${nextWhen}`) : formatBRL(nextWish.price_cents)) : ''}</span>
-          <span className="tile-photos" aria-hidden>
-            {queue.slice(0, 3).map((wish) => (
-              <span key={wish.id} className="wish-photo">{wish.image_url ? <img src={wish.image_url} alt="" draggable={false} /> : wish.title.charAt(0).toUpperCase()}</span>
-            ))}
+          <span className="tile-object tile-photos" data-shared="desejos" aria-hidden>
+            {queue.slice(0, 3).map((wish) => <span key={wish.id} className="wish-photo"><WishArt wish={wish} /></span>)}
           </span>
-        </Tile>
+        </Panel>
       </div>
 
       {month.debt && (
-        <button type="button" className="home-debt" onClick={() => open('contas')}>
+        <button type="button" className="home-debt" data-rise onClick={() => open('contas')}>
           <Avatar person={month.debt.from} size={32} />
           <span>{month.debt.from === me ? <>você deve <strong>{formatBRL(month.debt.cents)}</strong> para {month.debt.to}</> : <>{month.debt.from} te deve <strong>{formatBRL(month.debt.cents)}</strong></>}</span>
           <Icon name="right" size={16} className="row-chevron" />
@@ -187,19 +196,21 @@ export function HomeScreen({ me, items, expenses, wishes, month: currentMonth, o
   )
 }
 
-/** Painel do início. Ao abrir, ele mesmo cresce até virar a tela (Stage). */
-function Tile({ view, onOpen, className = '', children }: { view: View; onOpen: (view: View) => void; className?: string; children: ReactNode }) {
+/** Painel do início. O objeto dentro dele (data-shared) voa até a tela do módulo (Stage). */
+function Panel({ view, onOpen, className, children }: { view: View; onOpen: (view: View) => void; className: string; children: ReactNode }) {
   const reduced = useReducedMotion()
   return (
-    <motion.button
-      type="button"
-      className={`tile ${className}`.trim()}
-      data-tile={view}
-      whileTap={reduced ? undefined : { scale: 0.965 }}
-      transition={{ type: 'spring', stiffness: 520, damping: 30 }}
-      onClick={() => { sound.open(); onOpen(view) }}
-    >
-      {children}
-    </motion.button>
+    <div data-rise className={`${className}-slot`}>
+      <motion.button
+        type="button"
+        className={className}
+        data-tile={view}
+        whileTap={reduced ? undefined : { scale: 0.965 }}
+        transition={{ type: 'spring', stiffness: 520, damping: 30 }}
+        onClick={() => { sound.open(); onOpen(view) }}
+      >
+        {children}
+      </motion.button>
+    </div>
   )
 }

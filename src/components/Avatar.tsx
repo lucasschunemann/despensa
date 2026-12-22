@@ -37,7 +37,7 @@ export function Avatar({ person, size = 24, variant = 'face' }: Props) {
   )
 }
 
-/** O desenho do ícone (pote com o ponto verde), na cor do texto. Para a marca dentro do app. */
+/** O desenho do ícone, na cor do texto, com o ponto na cor de ação. Para a marca dentro do app. */
 export function Mark({ size = 20 }: { size?: number }) {
   const { jar, dot } = ART
   const top = jar.y - jar.stroke / 2
@@ -45,7 +45,7 @@ export function Mark({ size = 20 }: { size?: number }) {
   return (
     <svg className="brand-mark" width={size} height={size} viewBox={`${280 - side / 2} ${top} ${side} ${side}`} aria-hidden>
       <rect x={jar.x} y={jar.y} width={jar.w} height={jar.h} rx={jar.r} fill="none" stroke="currentColor" strokeWidth={jar.stroke} />
-      <circle cx={dot.cx} cy={dot.cy} r={dot.r} fill={ART.green} />
+      <circle cx={dot.cx} cy={dot.cy} r={dot.r} fill="var(--mark-dot)" />
     </svg>
   )
 }

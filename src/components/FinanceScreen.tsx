@@ -10,6 +10,7 @@ import { sound } from '../lib/sound'
 import type { Expense } from '../lib/types'
 import { PEOPLE } from '../lib/types'
 import { Avatar } from './Avatar'
+import { stir } from './Field'
 import { FolderChips, FolderSheet, MoveSheet, type FolderFilter } from './FinanceFolders'
 import { Money } from './Money'
 import { dueUntil, MonthStrip } from './MonthStrip'
@@ -83,6 +84,7 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
     if (!ready || previous === null || previous || !done) return
     sound.complete()
     haptic('success')
+    stir(1.4, document.querySelector('.layer:not([inert]) .hero-value'))
     setClosing(true)
     const timer = setTimeout(() => setClosing(false), 1900)
     return () => clearTimeout(timer)
@@ -92,11 +94,12 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
   const goMonth = (delta: number) => {
     sound.tick()
     haptic('light')
+    stir(0.4)
     onMonthChange(shiftMonth(month, delta))
   }
 
   const pay = (expense: Expense) => {
-    if (expense.status === 'pendente') { sound.cash(); haptic('medium') } else { sound.undo(); haptic('light') }
+    if (expense.status === 'pendente') { sound.cash(); haptic('medium'); stir(0.8, document.querySelector('.layer:not([inert]) .strip')) } else { sound.undo(); haptic('light') }
     togglePaid(expense)
   }
 
@@ -148,7 +151,7 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
     <Screen
       title="contas"
       aside={(
-        <div className="month-bar">
+        <div className="month-bar" data-rise>
           <button className="icon-button" onClick={() => goMonth(-1)} aria-label="Mês anterior"><Icon name="left" size={18} /></button>
           <div className="month-name" aria-live="polite">
             <AnimatePresence mode="popLayout" initial={false}>
@@ -159,6 +162,24 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
           </div>
           <button className="icon-button" onClick={() => goMonth(1)} aria-label="Próximo mês"><Icon name="right" size={18} /></button>
         </div>
+      )}
+      hero={(
+        <section className="hero">
+          <div className="hero-top" data-rise>
+          <p className="hero-label">
+            {scrub !== null ? `vence até dia ${scrub}` : `${summary.pendingCents > 0 ? 'falta pagar' : summary.totalCents > 0 ? 'mês pago' : 'nada lançado'}${filter !== 'all' ? ` em ${filterTitle}` : ''}`}
+          </p>
+            {!isCurrentMonth(month) && <button className="link-button" onClick={() => { sound.tick(); haptic('light'); onMonthChange(monthKey()) }}>hoje</button>}
+          </div>
+          <div data-rise><Money className="hero-value" cents={scrub !== null ? dueUntil(shown, scrub) : summary.pendingCents > 0 ? summary.pendingCents : summary.paidCents} /></div>
+          {shown.length > 0 && <div data-shared="contas"><MonthStrip key={month} expenses={shown} month={month} onScrub={setScrub} /></div>}
+          {shown.length > 0 && (
+            <p className="hero-line" data-rise>
+              <span><Rolling value={paid.length} /> de {shown.length} pagas</span>
+              <span>{formatAmount(summary.paidCents)} de {formatAmount(summary.totalCents)}</span>
+            </p>
+          )}
+        </section>
       )}
       scrollRef={scroller}
       onScroll={(el) => { nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }}
@@ -209,23 +230,6 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
         </Dock>
       }
     >
-      <section className="hero">
-        <div className="hero-top">
-        <p className="hero-label">
-          {scrub !== null ? `vence até dia ${scrub}` : `${summary.pendingCents > 0 ? 'falta pagar' : summary.totalCents > 0 ? 'mês pago' : 'nada lançado'}${filter !== 'all' ? ` em ${filterTitle}` : ''}`}
-        </p>
-          {!isCurrentMonth(month) && <button className="link-button" onClick={() => { sound.tick(); haptic('light'); onMonthChange(monthKey()) }}>hoje</button>}
-        </div>
-        <Money className="hero-value" cents={scrub !== null ? dueUntil(shown, scrub) : summary.pendingCents > 0 ? summary.pendingCents : summary.paidCents} />
-        {shown.length > 0 && <MonthStrip key={month} expenses={shown} month={month} onScrub={setScrub} />}
-        {shown.length > 0 && (
-          <p className="hero-line">
-            <span><Rolling value={paid.length} /> de {shown.length} pagas</span>
-            <span>{formatAmount(summary.paidCents)} de {formatAmount(summary.totalCents)}</span>
-          </p>
-        )}
-      </section>
-
       <AnimatePresence initial={false}>
         {summary.debt ? (
           <motion.div key={`debt-${summary.debt.from}-${summary.debt.cents}`} className="debt" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>

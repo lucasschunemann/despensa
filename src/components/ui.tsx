@@ -123,6 +123,10 @@ interface ScreenProps {
   subtitle?: ReactNode
   /** o objeto vivo da tela, à direita do título (o pote) */
   aside?: ReactNode
+  /** o que fica sobre o vinho, abaixo do título; o resto vai na folha clara */
+  hero?: ReactNode
+  /** sem folha: a tela inteira sobre o vinho (início) */
+  bare?: boolean
   children: ReactNode
   /** composer e avisos presos embaixo */
   footer?: ReactNode
@@ -133,7 +137,7 @@ interface ScreenProps {
   className?: string
 }
 
-export function Screen({ title, subtitle, aside, children, footer, scrollRef, onScroll, trailing, className = '' }: ScreenProps) {
+export function Screen({ title, subtitle, aside, hero, bare = false, children, footer, scrollRef, onScroll, trailing, className = '' }: ScreenProps) {
   const shell = useContext(Shell)
   const [scrolled, setScrolled] = useState(false)
   const lastTop = useRef(0)
@@ -173,14 +177,19 @@ export function Screen({ title, subtitle, aside, children, footer, scrollRef, on
           onScroll?.(el)
         }}
       >
-        <div className="screen-head">
-          <div className="screen-heading">
-            <h1>{title}</h1>
-            {subtitle && <div className="screen-sub">{subtitle}</div>}
+        <div className="hero-zone">
+          <div className="hero-body">
+            <div className="screen-head">
+              <div className="screen-heading">
+                <h1 data-rise>{title}</h1>
+                {subtitle && <div className="screen-sub" data-rise>{subtitle}</div>}
+              </div>
+              {aside}
+            </div>
+            {hero}
           </div>
-          {aside}
         </div>
-        {children}
+        {bare ? children : <div className="paper">{children}</div>}
       </div>
       </div>
       {footer}
@@ -443,10 +452,10 @@ export function Sheet({ open, onClose, title, children, onClosed }: { open: bool
             aria-modal="true"
             aria-labelledby={titleId}
             tabIndex={-1}
-            initial={{ y: '100%' }}
+            initial={{ y: '108%' }}
             animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 360, damping: 36 }}
+            exit={{ y: '108%' }}
+            transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 340, damping: 32 }}
             drag={reduced ? false : 'y'}
             dragControls={controls}
             dragListener={false}

@@ -11,6 +11,7 @@ import { sound } from '../lib/sound'
 import type { Item } from '../lib/types'
 import { Avatar } from './Avatar'
 import { Digits } from './Digits'
+import { stir } from './Field'
 import { flyToJar, Jar } from './Jar'
 import { Rolling } from './Rolling'
 import { Toss } from './Toss'
@@ -139,8 +140,8 @@ export function ListScreen({ store, me, onRegisterMarket }: Props) {
       title="mercado"
       subtitle={subtitle}
       aside={ready && (
-        <div role={items.length ? 'progressbar' : undefined} aria-label={items.length ? 'Itens no carrinho' : undefined} aria-valuemin={0} aria-valuemax={items.length || undefined} aria-valuenow={items.length ? inCart.length : undefined}>
-          <Jar size={104} full={celebrating} items={inCart.map(jarItem)} />
+        <div className="jar-slot" data-shared="lista" role={items.length ? 'progressbar' : undefined} aria-label={items.length ? 'Itens no carrinho' : undefined} aria-valuemin={0} aria-valuemax={items.length || undefined} aria-valuenow={items.length ? inCart.length : undefined}>
+          <Jar size={124} full={celebrating} progress={items.length ? inCart.length / items.length : 0} items={inCart.map(jarItem)} />
         </div>
       )}
       scrollRef={scroller}
@@ -245,6 +246,7 @@ export function ListScreen({ store, me, onRegisterMarket }: Props) {
           sound.complete()
           haptic('success')
           finishShopping()
+          stir(1.2, document.querySelector('.layer:not([inert]) [data-jar]'))
           setFinishing(false)
           if (cents && onRegisterMarket) {
             onRegisterMarket(cents)
