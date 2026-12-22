@@ -1,30 +1,36 @@
-import { animate, useReducedMotion } from 'motion/react'
+import { animate, cubicBezier, useReducedMotion } from 'motion/react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Ground } from './Ground'
 import type { View } from './TabBar'
 
 const ORDER: View[] = ['inicio', 'lista', 'contas', 'desejos']
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
+const ease = cubicBezier(0.32, 0.72, 0, 1)
+/** Trecho de uma animação maior: começa em `from` e dura `length`, na curva do iOS. */
+const span = (p: number, from: number, length: number) => ease(clamp((p - from) / length))
 
 /**
- * Troca de tela. O chão neutro fica parado atrás de tudo. Do início para um módulo, a folha clara sobe e o
- * objeto do módulo (pote, régua, capas) voa do painel até o lugar dele; na volta, faz o caminho
- * inverso. Entre módulos, o conteúdo entra do lado da aba e a folha escorrega até a nova altura.
+ * Troca de tela. No início, cada linha ("mercado 4") é o próprio cabeçalho do módulo: ao abrir, ela
+ * viaja até o topo, as vizinhas se afastam e a lista entra em sequência. Na volta, o caminho inverso.
+ * Entre módulos, tudo entra do lado da aba, uma linha depois da outra.
  */
 export function Stage({ view, children }: { view: View; children: (view: View) => ReactNode }) {
   const reduced = useReducedMotion()
   const root = useRef<HTMLDivElement>(null)
+  const opened = useRef(false)
   const [pair, setPair] = useState<{ current: View; leaving: View | null }>({ current: view, leaving: null })
   if (pair.current !== view) setPair({ current: view, leaving: pair.current })
 
   useLayoutEffect(() => {
     const { current, leaving } = pair
-    if (!leaving) return
+    if (!leaving && opened.current) return
     const layer = (id: View) => root.current?.querySelector<HTMLElement>(`[data-layer="${id}"]`)
     const entering = layer(current)
-    const exiting = layer(leaving)
-    const finish = () => setPair((now) => (now.current === current ? { current, leaving: null } : now))
-    if (reduced || !entering || !exiting) { finish(); return }
+    const exiting = leaving ? layer(leaving) : null
+    const finish = () => {
+      opened.current = true
+      if (leaving) setPair((now) => (now.current === current ? { current, leaving: null } : now))
+    }
+    if (reduced || !entering) { finish(); return }
 
     const touched = new Set<HTMLElement>()
     const set = (el: HTMLElement | null | undefined, style: Partial<CSSStyleDeclaration>) => {
@@ -32,73 +38,63 @@ export function Stage({ view, children }: { view: View; children: (view: View) =
       touched.add(el)
       Object.assign(el.style, style)
     }
-    const clear = () => { for (const el of touched) for (const name of ['transform', 'opacity', 'visibility', 'z-index']) el.style.removeProperty(name) }
-    const part = (el: HTMLElement, selector: string) => el.querySelector<HTMLElement>(selector)
+    const clear = () => { for (const el of touched) for (const name of ['transform', 'opacity', 'visibility', 'filter']) el.style.removeProperty(name) }
+    const steps: Array<(p: number) => void> = []
 
     const home = current === 'inicio' || leaving === 'inicio'
     const module = current === 'inicio' ? leaving : current
-    const height = root.current!.clientHeight
-    const steps: Array<(p: number) => void> = []
+    const from = home ? exiting?.querySelector<HTMLElement>(`[data-shared="${module}"]`) : null
+    const to = from ? entering.querySelector<HTMLElement>(`[data-shared="${module}"]`) : null
+    const side = !leaving || home ? 0 : ORDER.indexOf(current) > ORDER.indexOf(leaving) ? 1 : -1
 
-    set(part(exiting, '.navbar'), { opacity: '0' })
-    const inPaper = part(entering, '.paper')
-    const outPaper = part(exiting, '.paper')
-    const inTop = inPaper?.getBoundingClientRect().top ?? 0
-    const outTop = outPaper?.getBoundingClientRect().top ?? 0
+    // o que entra: títulos e linhas que cabem na tela, um pouco depois do outro
+    const bottom = root.current!.clientHeight
+    const parts = [...entering.querySelectorAll<HTMLElement>('[data-rise], .swipe, .wish-when')]
+      .filter((el) => el !== to && el.getBoundingClientRect().top < bottom)
+      .slice(0, 14)
+    steps.push((p) => parts.forEach((el, i) => {
+      // o título que viaja chega antes: a lista só entra com o caminho livre
+      const q = span(p, (from ? 0.27 : side ? 0.12 : 0) + i * 0.028, 0.44)
+      set(el, {
+        opacity: String(q),
+        transform: side ? `translateX(${side * 56 * (1 - q)}px)` : `translateY(${28 * (1 - q)}px)`,
+        filter: q < 1 && el.hasAttribute('data-rise') ? `blur(${(6 * (1 - q)).toFixed(2)}px)` : '',
+      })
+    }))
 
-    if (home) {
-      // o mesmo objeto nas duas telas: parte de onde estava e cresce até o lugar novo
-      const from = part(exiting, `[data-shared="${module}"]`)
-      const to = part(entering, `[data-shared="${module}"]`)
-      if (from && to) {
-        const a = from.getBoundingClientRect()
-        const b = to.getBoundingClientRect()
-        const s = b.width ? a.width / b.width : 1
-        const x = a.left + a.width / 2 - b.left - b.width / 2
-        const y = a.top + a.height / 2 - b.top - b.height / 2
-        set(from, { visibility: 'hidden' })
-        steps.push((p) => set(to, { transform: `translate(${x * (1 - p)}px, ${y * (1 - p)}px) scale(${s + (1 - s) * p})`, zIndex: '3' }))
-      }
-      const rising = [...entering.querySelectorAll<HTMLElement>('[data-rise]')].filter((el) => !el.querySelector(`[data-shared="${module}"]`))
-      steps.push((p) => rising.forEach((el, i) => {
-        const q = clamp((p - 0.12 - Math.min(i, 5) * 0.05) / 0.6)
-        set(el, { opacity: String(q), transform: `translateY(${(1 - q) ** 2 * 26}px)` })
-      }))
-      if (inPaper) steps.push((p) => set(inPaper, { transform: `translateY(${(height - inTop + 80) * (1 - p)}px)` }))
-      if (outPaper) {
-        steps.push((p) => {
-          set(outPaper, { transform: `translateY(${(height - outTop + 80) * p}px)` })
-          set(part(exiting, '.hero-body'), { opacity: String(1 - clamp(p * 3.4)) })
-        })
-      } else steps.push((p) => set(part(exiting, '.scroll'), { opacity: String(1 - clamp(p * 3.4)), transform: `scale(${1 - 0.04 * p})` }))
-    } else {
-      const side = ORDER.indexOf(current) > ORDER.indexOf(leaving) ? 1 : -1
-      const inHero = part(entering, '.hero-body')
-      const outHero = part(exiting, '.hero-body')
-      const inside = [...(inPaper?.children ?? [])] as HTMLElement[]
+    if (exiting) {
+      set(exiting.querySelector<HTMLElement>('.navbar'), { opacity: '0' })
+      const scroll = exiting.querySelector<HTMLElement>('.scroll')
+      const middle = from?.getBoundingClientRect().top ?? 0
+      const others = leaving === 'inicio' ? [...exiting.querySelectorAll<HTMLElement>('[data-rise]')].filter((el) => el !== from) : []
+      const away = others.map((el) => (el.getBoundingClientRect().top < middle ? -1 : 1))
       steps.push((p) => {
-        set(inHero, { transform: `translateX(${side * 110 * (1 - p)}px)`, opacity: String(clamp(p * 1.7 - 0.35)) })
-        set(outHero, { transform: `translateX(${side * -80 * p}px)`, opacity: String(1 - clamp(p * 2.6)) })
-        // as duas folhas andam juntas, então a borda nunca se parte
-        set(inPaper, { transform: `translateY(${(outTop - inTop) * (1 - p)}px)` })
-        inside.forEach((el) => set(el, { opacity: String(clamp(p * 1.5 - 0.1)), transform: `translateX(${side * 44 * (1 - p)}px)` }))
-        set(outPaper, { transform: `translateY(${(inTop - outTop) * p}px)` })
+        others.forEach((el, i) => set(el, { transform: `translateY(${away[i] * 60 * span(p, 0, 0.5)}px)` }))
+        set(scroll, { opacity: String(1 - clamp(p / (side ? 0.18 : 0.14))), transform: side ? `translateX(${side * -36 * span(p, 0, 0.5)}px)` : '' })
+      })
+    }
+    if (from && to) {
+      const a = from.getBoundingClientRect()
+      const b = to.getBoundingClientRect()
+      set(from, { visibility: 'hidden' })
+      steps.push((p) => {
+        const rest = 1 - span(p, 0, 0.62)
+        set(to, { transform: `translate(${(a.left - b.left) * rest}px, ${(a.top - b.top) * rest}px)` })
       })
     }
 
     const paint = (p: number) => steps.forEach((run) => run(p))
     paint(0)
-    const controls = animate(0, 1, { type: 'spring', stiffness: 210, damping: 26, restDelta: 0.002, onUpdate: paint, onComplete: finish })
+    const controls = animate(0, 1, { duration: 0.95, ease: 'linear', onUpdate: paint, onComplete: () => { clear(); finish() } })
     return () => { controls.stop(); clear() }
   }, [pair, reduced])
 
   return (
     <div className="stage" ref={root}>
-      <Ground />
       {ORDER.filter((id) => id === pair.current || id === pair.leaving).map((id) => {
         const gone = id !== pair.current
         return (
-          <div key={id} className={`layer${id === 'inicio' ? ' is-home' : ''}`} data-layer={id} inert={gone} aria-hidden={gone || undefined}>
+          <div key={id} className="layer" data-layer={id} inert={gone} aria-hidden={gone || undefined}>
             {children(id)}
           </div>
         )

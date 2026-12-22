@@ -7,9 +7,9 @@ test.beforeEach(async ({ page }) => {
 
 const row = (page: Page, name: string) => page.locator('.swipe', { hasText: name })
 
-test('adicionar entende a quantidade e mostra o emoji no campo', async ({ page }) => {
+test('adicionar entende a quantidade e a mostra no campo', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Novo item' }).fill('2 banana')
-  await expect(page.locator('.composer-chip')).toContainText('🍌')
+  await expect(page.locator('.composer-chip')).toHaveText('2')
   await page.keyboard.press('Enter')
   await expect(row(page, 'Banana')).toContainText('2')
 })
@@ -19,7 +19,7 @@ test('pegar tocando no círculo, devolver do carrinho', async ({ page }) => {
   await expect(row(page, 'Leite')).toHaveCount(0)
   await expect(page.getByRole('progressbar', { name: 'Itens no carrinho' })).toHaveAttribute('aria-valuenow', '3')
 
-  await page.locator('.cart-head').click()
+  await page.locator('.fold-head').click()
   await page.getByRole('checkbox', { name: 'Devolver Leite integral à lista' }).click()
   await expect(row(page, 'Leite')).toHaveCount(1)
 })
@@ -63,16 +63,25 @@ test('finalizar compra tira o carrinho e lança o valor nas contas', async ({ pa
   await expect(dialog).toContainText('2 itens pegos')
   await dialog.getByRole('textbox', { name: 'Valor' }).fill('123,45')
   await dialog.getByRole('button', { name: 'finalizar' }).click()
-  await expect(page.locator('.cart')).toHaveCount(0)
+  await expect(page.locator('.fold')).toHaveCount(0)
   await expect(page.locator('.toast')).toContainText('R$ 123,45')
 })
 
-test('o que é pego cai no pote, e finalizar esvazia', async ({ page }) => {
-  await expect(page.locator('.jar-item')).toHaveCount(2)
-  await row(page, 'Leite').getByRole('checkbox').click()
-  await expect(page.locator('.jar')).toContainText('🥛')
-  await expect(page.locator('.flight')).toHaveCount(0)
+test('com tudo pego, a lista dá lugar a finalizar compra', async ({ page }) => {
+  for (const name of ['Leite', 'Pão', 'Queijo', 'Café']) {
+    await row(page, name).getByRole('checkbox').click()
+    await expect(row(page, name)).toHaveCount(0)
+  }
+  await expect(page.locator('.empty')).toContainText('tudo no carrinho')
   await page.getByRole('button', { name: 'finalizar compra' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'finalizar' }).click()
-  await expect(page.locator('.jar-item')).toHaveCount(0)
+  await expect(page.locator('.empty')).toContainText('nada faltando')
+})
+
+test('o texto escrito voa até a linha nova e não sobra na tela', async ({ page }) => {
+  await page.getByRole('textbox', { name: 'Novo item' }).fill('banana')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.ghost')).toHaveCount(1)
+  await expect(page.locator('.ghost')).toHaveCount(0)
+  await expect(row(page, 'Banana').locator('.item-name')).toHaveCSS('opacity', '1')
 })

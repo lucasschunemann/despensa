@@ -15,7 +15,8 @@ test('abre no início e a barra de abas leva a cada módulo', async ({ page }) =
   await expect(page.getByRole('heading', { level: 1, name: 'contas' })).toBeVisible()
 
   await tabs.getByRole('button', { name: 'desejos' }).click()
-  await expect(page.locator('.swipe')).toHaveCount(5)
+  await expect(page.locator('.swipe')).toHaveCount(4)
+  await expect(page.locator('.fold-head', { hasText: 'já compramos' })).toContainText('1')
   expect(errors).toEqual([])
 })
 
@@ -31,6 +32,7 @@ test('adiciona no início e encontra no mercado sem acento', async ({ page }) =>
   await page.getByRole('button', { name: 'Adicionar à lista' }).click()
   await expect(page.locator('.capture-hint')).toContainText('Maçãs na lista')
   await page.getByRole('button', { name: /^mercado/ }).first().click()
+  await page.getByRole('button', { name: 'Buscar' }).click()
   await page.getByRole('searchbox', { name: 'Buscar na lista' }).fill('macas')
   await expect(page.locator('.swipe')).toHaveCount(1)
   await expect(page.locator('.swipe')).toContainText('Maçãs')
@@ -38,6 +40,7 @@ test('adiciona no início e encontra no mercado sem acento', async ({ page }) =>
 
 test('captura conta e desejo diretamente pelo início', async ({ page }) => {
   await open(page)
+  await page.getByRole('textbox', { name: 'Adicionar ao mercado' }).click()
   await page.getByRole('radio', { name: 'conta' }).click()
   await page.getByRole('textbox', { name: 'Adicionar conta' }).fill('internet 129,90 dia 15')
   await expect(page.locator('.capture-hint')).toContainText('Internet · R$ 129,90 · dia 15')
@@ -141,7 +144,7 @@ test('os avatares têm fundo transparente', async ({ page }) => {
   expect(['VP8L', 'VP8X']).toContain(buf.subarray(12, 16).toString('ascii'))
 })
 
-test('o painel do início abre o módulo e trocar rápido de aba não deixa tela sobrando', async ({ page }) => {
+test('a linha do início abre o módulo e trocar rápido de aba não deixa tela sobrando', async ({ page }) => {
   const errors = await open(page)
   await page.locator('[data-tile="contas"]').click()
   await expect(page.getByRole('heading', { level: 1, name: 'contas' })).toBeVisible()
@@ -153,7 +156,7 @@ test('o painel do início abre o módulo e trocar rápido de aba não deixa tela
   })
   await expect(page.locator('.layer')).toHaveCount(1)
   await expect(page.locator('.layer')).toHaveAttribute('data-layer', 'contas')
-  for (const part of ['.paper', '.hero-body']) expect(await page.locator(part).getAttribute('style') ?? '').not.toContain('transform')
+  await expect.poll(() => page.locator('.headline, .head-row, .chips').evaluateAll((els) => els.map((el) => el.getAttribute('style') ?? '').join(''))).not.toContain('transform')
   expect(errors).toEqual([])
 })
 
@@ -172,7 +175,7 @@ test('a lente do menu pode ser arrastada até outra aba', async ({ page }) => {
 })
 
 test('o menu encolhe ao descer a lista e volta ao subir', async ({ page }) => {
-  await open(page, '&contas=1')
+  await open(page, '&desejos=1')
   const html = page.locator('html')
   const scrollTo = (top: number) => page.locator('.scroll').evaluate((el, value) => { el.scrollTop = value }, top)
   await scrollTo(160)

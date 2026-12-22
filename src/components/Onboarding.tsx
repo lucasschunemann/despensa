@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { haptic } from '../lib/haptics'
-import { Jar, type JarItem } from './Jar'
+import { Demo } from './Demo'
 
 type Props = {
   open: boolean
@@ -9,9 +9,6 @@ type Props = {
   replay?: boolean
   onDismiss: () => void
 }
-
-// a cada tela, mais coisas caem no pote
-const SAMPLE: JarItem[] = ['🥛', '🍞', '🧀', '☕', '🍅', '🍌', '🥑', '🥚', '🧻'].map((emoji) => ({ id: `amostra-${emoji}`, emoji }))
 
 const STEPS: Array<{ title: string; text: string }> = [
   { title: 'bem-vindo à despensa', text: 'Mercado, contas e desejos da casa, no mesmo lugar para vocês dois.' },
@@ -51,7 +48,7 @@ export function Onboarding({ open, name, replay = false, onDismiss }: Props) {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="onboarding on-ground"
+          className="onboarding"
           ref={dialog}
           role="dialog"
           aria-modal="true"
@@ -71,7 +68,7 @@ export function Onboarding({ open, name, replay = false, onDismiss }: Props) {
             <button className="link-button" onClick={onDismiss}>{replay ? 'fechar' : 'pular'}</button>
           </div>
           <div className="onboarding-stage">
-            <Jar quiet size={168} progress={step / 3} items={SAMPLE.slice(0, step * 3)} />
+            <Demo step={step} />
             <AnimatePresence mode="wait" custom={direction} initial={false}>
               <motion.div
                 key={step}

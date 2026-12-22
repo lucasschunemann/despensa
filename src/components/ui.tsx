@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom'
 import type { Presence } from '../hooks/usePresence'
 import { haptic } from '../lib/haptics'
 import { Avatar } from './Avatar'
+import { Rolling } from './Rolling'
 import { SyncBadge } from './SyncBadge'
 
 /* ─── Contexto do app ─────────────────────────────────────────────────────── */
@@ -116,17 +117,16 @@ export function Icon({ name, size = 22, className = '' }: { name: IconName; size
   )
 }
 
-/* ─── Tela: barra de navegação + título grande ────────────────────────────── */
+/* ─── Tela: título, número e a linha ───────────────────────────────────────── */
 
 interface ScreenProps {
   title: string
-  subtitle?: ReactNode
-  /** o objeto vivo da tela, à direita do título (o pote) */
-  aside?: ReactNode
-  /** o que fica sobre o chão, abaixo do título; o resto vai na folha */
-  hero?: ReactNode
-  /** sem folha: a tela inteira sobre o chão (início) */
-  bare?: boolean
+  /** o módulo desta tela: a linha dele no início viaja até este cabeçalho (Stage) */
+  view?: string
+  /** o número do módulo, na mesma linha do título */
+  figure?: ReactNode
+  /** abaixo do título: a linha de progresso e o que for essencial */
+  head?: ReactNode
   children: ReactNode
   /** composer e avisos presos embaixo */
   footer?: ReactNode
@@ -137,7 +137,7 @@ interface ScreenProps {
   className?: string
 }
 
-export function Screen({ title, subtitle, aside, hero, bare = false, children, footer, scrollRef, onScroll, trailing, className = '' }: ScreenProps) {
+export function Screen({ title, view, figure, head, children, footer, scrollRef, onScroll, trailing, className = '' }: ScreenProps) {
   const shell = useContext(Shell)
   const [scrolled, setScrolled] = useState(false)
   const lastTop = useRef(0)
@@ -145,55 +145,89 @@ export function Screen({ title, subtitle, aside, hero, bare = false, children, f
   return (
     <section className={`screen ${className}`.trim()}>
       <div className="screen-content">
-      <header className={`navbar${scrolled ? ' is-scrolled' : ''}`}>
-        <span className="navbar-title" aria-hidden>{title}</span>
-        <div className="navbar-actions">
-          <SyncBadge />
-          {shell?.presence.online.map((person) => (
-            <span className="presence" key={person} title={`${person} está com o app aberto`}>
-              <Avatar person={person} size={26} />
-            </span>
-          ))}
-          {trailing}
-          {shell && (
-            <button className="navbar-me" onClick={shell.openSettings} aria-label="Abrir configurações">
-              <Avatar person={shell.me} size={30} />
-            </button>
-          )}
-        </div>
-      </header>
-      <div
-        className="scroll"
-        ref={scrollRef}
-        onScroll={(event) => {
-          const el = event.currentTarget
-          setScrolled(el.scrollTop > 36)
-          // descendo a lista, a barra de abas encolhe; subindo ou no começo, volta inteira
-          const top = Math.max(0, Math.min(el.scrollTop, el.scrollHeight - el.clientHeight))
-          if (Math.abs(top - lastTop.current) > 6 || top < 12) {
-            document.documentElement.dataset.bar = top > 48 && top > lastTop.current ? 'compact' : 'full'
-            lastTop.current = top
-          }
-          onScroll?.(el)
-        }}
-      >
-        <div className="hero-zone">
-          <div className="hero-body">
-            <div className="screen-head">
-              <div className="screen-heading">
-                <h1 data-rise>{title}</h1>
-                {subtitle && <div className="screen-sub" data-rise>{subtitle}</div>}
-              </div>
-              {aside}
-            </div>
-            {hero}
+        <header className={`navbar${scrolled ? ' is-scrolled' : ''}`}>
+          <span className="navbar-title" aria-hidden>{title}{figure !== undefined && <span>{figure}</span>}</span>
+          <div className="navbar-actions">
+            <SyncBadge />
+            {trailing}
+            {shell?.presence.online.map((person) => (
+              <span className="presence" key={person} title={`${person} está com o app aberto`}>
+                <Avatar person={person} size={26} />
+              </span>
+            ))}
+            {shell && (
+              <button className="navbar-me" onClick={shell.openSettings} aria-label="Abrir configurações">
+                <Avatar person={shell.me} size={30} />
+              </button>
+            )}
           </div>
+        </header>
+        <div
+          className="scroll"
+          ref={scrollRef}
+          onScroll={(event) => {
+            const el = event.currentTarget
+            setScrolled(el.scrollTop > 40)
+            // descendo a lista, a barra de abas encolhe; subindo ou no começo, volta inteira
+            const top = Math.max(0, Math.min(el.scrollTop, el.scrollHeight - el.clientHeight))
+            if (Math.abs(top - lastTop.current) > 6 || top < 12) {
+              document.documentElement.dataset.bar = top > 48 && top > lastTop.current ? 'compact' : 'full'
+              lastTop.current = top
+            }
+            onScroll?.(el)
+          }}
+        >
+          <div className="head">
+            <div className="headline" data-shared={view} data-rise>
+              <div className="headline-in">
+                <h1>{title}</h1>
+                {figure !== undefined && <span className="headline-figure">{figure}</span>}
+              </div>
+            </div>
+            {head}
+          </div>
+          {children}
         </div>
-        {bare ? children : <div className="paper">{children}</div>}
-      </div>
+        <div className="veil" aria-hidden />
       </div>
       {footer}
     </section>
+  )
+}
+
+/** A linha fina sob o título: enche conforme a compra anda ou o mês é pago. */
+export function Line({ value, max, label }: { value: number; max: number; label: string }) {
+  const reduced = useReducedMotion()
+  return (
+    <div className="line" data-rise role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>
+      <motion.i
+        initial={reduced ? false : { scaleX: 0 }}
+        animate={{ scaleX: max ? value / max : 0 }}
+        transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 90, damping: 20, delay: 0.12 }}
+      />
+    </div>
+  )
+}
+
+/** O que já foi feito, recolhido numa linha no fim da lista. */
+export function Fold({ label, count, children }: { label: string; count: number; children: ReactNode }) {
+  const reduced = useReducedMotion()
+  const [open, setOpen] = useState(false)
+  return (
+    <motion.section className="fold" layout={reduced ? false : 'position'} transition={{ type: 'spring', stiffness: 260, damping: 30 }}>
+      <button type="button" className="fold-head" data-rise onClick={() => { haptic('light'); setOpen((v) => !v) }} aria-expanded={open}>
+        <span>{label}</span>
+        <Rolling value={count} />
+        <Icon name="right" size={14} className={open ? 'is-open' : ''} />
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div className="fold-body" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 240, damping: 30 }}>
+            {children}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.section>
   )
 }
 
@@ -243,12 +277,15 @@ export function Row({ icon, title, detail, value, chevron, danger, onClick, disa
 
 /* ─── Marcar: o círculo de Lembretes ──────────────────────────────────────── */
 
-export function Check({ checked, onClick, label, size = 28 }: { checked: boolean; onClick: () => void; label: string; size?: number }) {
+export function Check({ checked, onClick, label, size = 24 }: { checked: boolean; onClick: () => void; label: string; size?: number }) {
   const reduced = useReducedMotion()
   return (
     <button type="button" role="checkbox" aria-checked={checked} aria-label={label} className={`check${checked ? ' is-on' : ''}`} onClick={onClick}>
       <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden>
         <circle className="check-ring" cx="14" cy="14" r="12.25" />
+        {checked && !reduced && (
+          <motion.circle className="check-wave" cx="14" cy="14" r="12.25" initial={{ scale: 1, opacity: 0.28 }} animate={{ scale: 2, opacity: 0 }} transition={{ duration: 0.6, ease: [0.2, 0.7, 0.3, 1] }} />
+        )}
         <motion.circle
           className="check-fill"
           cx="14"
@@ -256,14 +293,14 @@ export function Check({ checked, onClick, label, size = 28 }: { checked: boolean
           r="12.25"
           initial={false}
           animate={{ scale: checked ? 1 : 0.3, opacity: checked ? 1 : 0 }}
-          transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 620, damping: 26 }}
+          transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 26 }}
         />
         <motion.path
           className="check-mark"
           d="M8.6 14.4 12.4 18.2 19.6 10.2"
           initial={false}
           animate={{ pathLength: checked ? 1 : 0, opacity: checked ? 1 : 0 }}
-          transition={{ duration: reduced ? 0 : 0.2 }}
+          transition={{ duration: reduced ? 0 : 0.28, ease: [0.32, 0.72, 0, 1] }}
         />
       </svg>
     </button>
@@ -294,7 +331,7 @@ export function SwipeRow({ children, lead, onRemove, onPress, disabled = false, 
   const dragged = useRef(false)
   const crossed = useRef(false)
   const opened = useRef(false)
-  const spring = reduced ? { duration: 0.1 } : { type: 'spring' as const, stiffness: 420, damping: 36, mass: 0.8 }
+  const spring = reduced ? { duration: 0.1 } : { type: 'spring' as const, stiffness: 260, damping: 30, mass: 0.9 }
   const leadOpacity = useTransform(x, [0, 8, TRIGGER], [0, 0.55, 1])
   const leadScale = useTransform(x, [0, TRIGGER - 6, TRIGGER, TRIGGER + 12], [0.7, 0.9, 1.12, 1])
   const trailOpacity = useTransform(x, [-REVEAL, -12, 0], [1, 0, 0])
@@ -323,9 +360,9 @@ export function SwipeRow({ children, lead, onRemove, onPress, disabled = false, 
     <motion.li
       layout={reduced ? false : 'position'}
       className={`swipe ${className}`.trim()}
-      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 44, scale: 0.94 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, height: 0, transition: { duration: 0.24, ease: [0.32, 0.72, 0, 1] } }}
+      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, height: 0, transition: { opacity: { duration: 0.2 }, height: { duration: reduced ? 0 : 0.42, ease: [0.32, 0.72, 0, 1] } } }}
       transition={spring}
     >
       {lead && <motion.span className="swipe-lead" style={{ opacity: leadOpacity }} aria-hidden><motion.span style={{ scale: leadScale }}><Icon name="check" size={20} />{lead.label}</motion.span></motion.span>}
@@ -455,7 +492,7 @@ export function Sheet({ open, onClose, title, children, onClosed }: { open: bool
             initial={{ y: '108%' }}
             animate={{ y: 0 }}
             exit={{ y: '108%' }}
-            transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 340, damping: 32 }}
+            transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 240, damping: 28 }}
             drag={reduced ? false : 'y'}
             dragControls={controls}
             dragListener={false}
@@ -628,11 +665,12 @@ export function Composer({ value, onChange, onSubmit, canSubmit, placeholder, la
 
 /* ─── Estados vazios e carregando ─────────────────────────────────────────── */
 
-export function Empty({ title, hint }: { title: string; hint?: string }) {
+export function Empty({ title, hint, children }: { title: string; hint?: string; children?: ReactNode }) {
   return (
-    <motion.div className="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <motion.div className="empty" data-rise initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 24, delay: 0.15 }}>
       <p className="empty-title">{title}</p>
       {hint && <p className="empty-hint">{hint}</p>}
+      {children}
     </motion.div>
   )
 }
@@ -642,7 +680,6 @@ export function Skeleton({ rows = 4 }: { rows?: number }) {
     <ul className="skeleton" aria-hidden>
       {Array.from({ length: rows }, (_, i) => (
         <li key={i}>
-          <span className="skeleton-tile" />
           <span className="skeleton-lines">
             <span style={{ width: `${[62, 48, 70, 54][i % 4]}%` }} />
             <span className="is-short" />

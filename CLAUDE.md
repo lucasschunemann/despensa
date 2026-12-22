@@ -2,16 +2,17 @@
 
 Nome escolhido: **Despensa** — joga com o duplo sentido "despensa" (onde se guarda mantimento) e "des-pensa" (não precisa pensar, é rápido). Reforça a proposta central do produto: tirar o atrito de pensar demais para adicionar um item.
 
-## Redesign (22/12/2026): base neutra, burgundy de acento
-Pedido do Lucas: estilo Apple, muito movimento. **Substitui** a seção de 20/12 abaixo e as anteriores, no que
-conflitarem. Detalhes em DESIGN.md. Resumo:
-- Chão neutro (cinza claro ou preto) e uma folha por módulo que sobe por cima. Ele aprovou esta estrutura.
-- **Burgundy `#8E1A3C` é só acento** (ação, marca feita, seleção, líquido do pote). O fundo inteiro em burgundy
-  foi feito no mesmo dia e **rejeitado**: a base é minimalista, clara e escura.
-- Pote de vidro com líquido (nível = progresso da compra), régua do mês que cresce sob o dedo, desejos em
-  Cover Flow (`Covers.tsx`). O objeto voa do início até o módulo (`Stage.tsx`).
-- Atraso é laranja, apagar é vermelho vivo.
-- O ponto do ícone agora é burgundy, autorizado por ele. O resto do desenho não muda.
+## Redesign (22/12/2026): preto e branco, um plano só, movimento
+Pedido do Lucas: mescla de Apple e Notion, minimalista e profissional, com muito movimento suave.
+**Substitui** todas as seções de visual abaixo, no que conflitarem. Detalhes em DESIGN.md. Resumo:
+- **Tudo neutro**: preto, branco e cinza, claro e escuro. Sem cor de acento. Atraso é texto em negrito.
+- Cada tela é título, número, uma linha fina e a lista. Sem painel, cartão, ilustração ou emoji na lista.
+- O início são três linhas ("mercado 4"); ao tocar, a linha viaja e vira o cabeçalho do módulo (`Stage.tsx`).
+- O texto escrito voa do campo até a lista (`launch.ts`).
+- Só o menu de vidro segue o padrão da Apple (`TabBar.tsx`), a pedido dele.
+- **Rejeitados no mesmo dia**: fundo burgundy; pote com líquido, régua do mês, Cover Flow e painéis no início
+  ("muita coisa na tela, forçou demais a Apple"). Não voltar.
+- O ícone instalado tem o ponto burgundy `#8E1A3C`. O resto do desenho não muda sem ele.
 - Fila offline, sync, push, hooks e lógica intactos. Caixa baixa continua.
 
 ## Redesign (20/12/2026): Apple, a partir do ícone

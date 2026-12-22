@@ -1,27 +1,20 @@
-import { motion, useReducedMotion } from 'motion/react'
-import { useRef, useState, type ReactNode } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
 import type { ExpensesStore } from '../hooks/useExpenses'
 import type { ItemsStore } from '../hooks/useItems'
-import type { WishesStore } from '../hooks/useWishes'
-import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useViewportFit } from '../hooks/useViewportFit'
+import type { WishesStore } from '../hooks/useWishes'
 import { summarize } from '../lib/balance'
 import { haptic } from '../lib/haptics'
-import { formatBRL, parseExpenseEntry } from '../lib/money'
+import { formatAmount, formatBRL, parseExpenseEntry } from '../lib/money'
 import { parseEntry } from '../lib/parse'
 import { sound } from '../lib/sound'
 import { PEOPLE } from '../lib/types'
 import { forecast, sortWishes, whenLabel } from '../lib/wishes'
-import { Avatar } from './Avatar'
-import { WishArt } from './Covers'
 import { Digits } from './Digits'
-import { pulse } from './Ground'
-import { Jar } from './Jar'
-import { jarItem } from './ListScreen'
-import { Money } from './Money'
-import { MonthStrip } from './MonthStrip'
+import { launch } from './launch'
 import type { View } from './TabBar'
-import { Composer, Dock, Icon, Screen, Segmented } from './ui'
+import { Composer, Dock, Screen, Segmented } from './ui'
 
 type CaptureMode = 'lista' | 'contas' | 'desejos'
 
@@ -30,12 +23,8 @@ interface Props {
   items: ItemsStore
   expenses: ExpensesStore
   wishes: WishesStore
-  /** mês que está carregado em `expenses` */
-  month: string
   onOpen: (view: View) => void
 }
-
-const TODAY = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
 
 function greeting(date = new Date()) {
   const hour = date.getHours()
@@ -46,30 +35,30 @@ function greeting(date = new Date()) {
 }
 
 const CAPTURE: Record<CaptureMode, { aria: string; placeholder: string; action: string; where: string }> = {
-  lista: { aria: 'Adicionar ao mercado', placeholder: '2 leites', action: 'Adicionar à lista', where: 'na lista' },
+  lista: { aria: 'Adicionar ao mercado', placeholder: 'adicionar', action: 'Adicionar à lista', where: 'na lista' },
   contas: { aria: 'Adicionar conta', placeholder: 'internet 129,90 dia 15', action: 'Adicionar conta', where: 'nas contas' },
   desejos: { aria: 'Adicionar desejo', placeholder: 'poltrona 1.490', action: 'Adicionar desejo', where: 'nos desejos' },
 }
 
-export function HomeScreen({ me, items, expenses, wishes, month: currentMonth, onOpen }: Props) {
+export function HomeScreen({ me, items, expenses, wishes, onOpen }: Props) {
   useViewportFit()
-  const tall = useMediaQuery('(min-height: 740px)')
+  const reduced = useReducedMotion()
   const input = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<CaptureMode>('lista')
   const [entry, setEntry] = useState('')
   const [feedback, setFeedback] = useState('')
+  const [writing, setWriting] = useState(false)
+  const leave = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(leave.current), [])
 
   const pendingItems = items.items.filter((item) => item.status === 'pendente')
-  const cartItems = items.items.filter((item) => item.status === 'pegado')
   const pendingBills = expenses.expenses.filter((expense) => expense.status === 'pendente')
   const month = summarize(expenses.expenses, PEOPLE)
   const nextBill = [...pendingBills].sort((a, b) => (a.due_day ?? 99) - (b.due_day ?? 99))[0]
   const overdue = pendingBills.filter((bill) => bill.due_day && bill.due_day < new Date().getDate()).length
   const queue = sortWishes(wishes.wishes.filter((wish) => wish.status === 'querendo'))
   const nextWish = queue[0]
-  const plan = forecast(queue, wishes.savingsCents)
-  const nextWhen = nextWish ? whenLabel(plan.get(nextWish.id)?.monthsAway ?? null) : null
-  const ready = items.ready && expenses.ready && wishes.ready
+  const nextWhen = nextWish ? whenLabel(forecast(queue, wishes.savingsCents).get(nextWish.id)?.monthsAway ?? null) : null
 
   const parsedMarket = mode === 'lista' ? parseEntry(entry) : null
   const parsedMoney = mode !== 'lista' ? parseExpenseEntry(entry) : null
@@ -83,20 +72,15 @@ export function HomeScreen({ me, items, expenses, wishes, month: currentMonth, o
 
   const submit = () => {
     if (!canSubmit) return
-    if (mode === 'lista' && parsedMarket) {
-      items.add(parsedMarket.name, parsedMarket.quantity)
-      setFeedback(`${parsedMarket.name} ${CAPTURE.lista.where}`)
-    } else if (mode === 'contas' && parsedMoney) {
-      expenses.add(parsedMoney, {})
-      setFeedback(`${parsedMoney.title} ${CAPTURE.contas.where}`)
-    } else if (mode === 'desejos' && parsedMoney) {
-      wishes.add(parsedMoney.title, parsedMoney.amountCents)
-      setFeedback(`${parsedMoney.title} ${CAPTURE.desejos.where}`)
-    }
+    const name = (parsedMarket?.name ?? parsedMoney?.title)!
+    launch(name, `[data-tile="${mode}"] .headline-figure`)
+    if (parsedMarket) items.add(parsedMarket.name, parsedMarket.quantity)
+    else if (parsedMoney && mode === 'contas') expenses.add(parsedMoney, {})
+    else if (parsedMoney) wishes.add(parsedMoney.title, parsedMoney.amountCents)
+    setFeedback(`${name} ${CAPTURE[mode].where}`)
     sound.unlock()
     sound.add()
     haptic('success')
-    pulse(input.current, 0.5)
     setEntry('')
   }
 
@@ -106,111 +90,85 @@ export function HomeScreen({ me, items, expenses, wishes, month: currentMonth, o
     : parsedMarket
       ? `${parsedMarket.name}${parsedMarket.quantity ? ` · ${parsedMarket.quantity}` : ''}`
       : ''
-  const hint = entry ? understood : feedback
 
-  const open = (view: View) => {
-    haptic('light')
-    onOpen(view)
-  }
-
-  const names = pendingItems.slice(0, 4).map((item) => item.name.toLowerCase())
-  const rest = pendingItems.length - names.length
-  const missing = names.length ? `${names.join(', ')}${rest > 0 ? ` e mais ${rest}` : ''}` : cartItems.length ? 'tudo no carrinho' : ''
+  const rows: Array<{ view: CaptureMode; name: string; ready: boolean; figure: string; note: string }> = [
+    {
+      view: 'lista', name: 'mercado', ready: items.ready, figure: String(pendingItems.length),
+      note: pendingItems.length ? pendingItems.map((item) => item.name.toLowerCase()).join(', ') : items.items.length ? 'tudo no carrinho' : 'nada faltando',
+    },
+    {
+      view: 'contas', name: 'contas', ready: expenses.ready, figure: formatAmount(month.pendingCents),
+      note: overdue ? `${overdue} ${overdue === 1 ? 'atrasada' : 'atrasadas'}` : nextBill ? `${nextBill.title.toLowerCase()}${nextBill.due_day ? `, dia ${nextBill.due_day}` : ''}` : month.totalCents ? 'tudo pago' : 'nada lançado',
+    },
+    {
+      view: 'desejos', name: 'desejos', ready: wishes.ready, figure: String(queue.length),
+      note: nextWish ? `${nextWish.title.toLowerCase()}${nextWhen ? (nextWhen === 'já dá' ? ', já dá para comprar' : `, em ${nextWhen}`) : ''}` : 'nenhum ainda',
+    },
+  ]
 
   return (
     <Screen
       title={`${greeting()}, ${me}`}
-      subtitle={TODAY.format(new Date())}
-      className="home on-ground"
-      bare
+      className="home"
       footer={
         <Dock>
-          <div className="capture-top">
-            <Segmented
-              label="Onde adicionar"
-              value={mode}
-              onChange={selectMode}
-              options={[
-                { value: 'lista', label: 'mercado' },
-                { value: 'contas', label: 'conta' },
-                { value: 'desejos', label: 'desejo' },
-              ]}
+          <div
+            onFocus={() => { clearTimeout(leave.current); setWriting(true) }}
+            // no iPhone o campo perde o foco antes do toque na opção: espera um instante para sumir
+            onBlur={() => { leave.current = setTimeout(() => { setWriting(false); setFeedback('') }, 250) }}
+          >
+            <AnimatePresence initial={false}>
+              {(writing || entry) && (
+                <motion.div className="capture-top" initial={{ opacity: 0, y: reduced ? 0 : 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : 14 }} transition={{ type: 'spring', stiffness: 260, damping: 28 }}>
+                  <Segmented
+                    label="Onde adicionar"
+                    value={mode}
+                    onChange={selectMode}
+                    options={[
+                      { value: 'lista', label: 'mercado' },
+                      { value: 'contas', label: 'conta' },
+                      { value: 'desejos', label: 'desejo' },
+                    ]}
+                  />
+                  <p className="capture-hint" role="status">{entry ? understood : feedback}</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <Composer
+              inputRef={input}
+              value={entry}
+              onChange={(value) => { setEntry(value); setFeedback('') }}
+              onSubmit={submit}
+              canSubmit={canSubmit}
+              placeholder={CAPTURE[mode].placeholder}
+              label={CAPTURE[mode].aria}
+              sendLabel={CAPTURE[mode].action}
             />
-            <p className="capture-hint" role="status">{hint}</p>
           </div>
-          <Composer
-            inputRef={input}
-            value={entry}
-            onChange={(value) => { setEntry(value); setFeedback('') }}
-            onSubmit={submit}
-            canSubmit={canSubmit}
-            placeholder={CAPTURE[mode].placeholder}
-            label={CAPTURE[mode].aria}
-            sendLabel={CAPTURE[mode].action}
-          />
         </Dock>
       }
     >
-      <Panel view="lista" onOpen={open} className="basket">
-        <span className="basket-text" data-rise>
-          <span className="tile-name">mercado</span>
-          <span className="basket-count">{ready && <Digits text={String(pendingItems.length)} />}</span>
-          <span className="basket-unit">{!ready ? '' : pendingItems.length === 1 ? 'item para pegar' : 'itens para pegar'}</span>
-          <span className="tile-note">{ready ? missing : ''}</span>
-        </span>
-        {ready && (
-          <span className="jar-slot" data-shared="lista">
-            <Jar size={tall ? 164 : 128} progress={items.items.length ? cartItems.length / items.items.length : 0} items={cartItems.map(jarItem)} />
-          </span>
-        )}
-      </Panel>
-
-      <div className="tiles">
-        <Panel view="contas" onOpen={open} className="tile">
-          <span className="tile-name">contas</span>
-          <span className="tile-value">{!ready ? '' : month.pendingCents ? <Money cents={month.pendingCents} /> : 'tudo pago'}</span>
-          <span className={`tile-note${overdue ? ' is-late' : ''}`}>
-            {overdue > 0 ? `${overdue} ${overdue === 1 ? 'atrasada' : 'atrasadas'}` : nextBill ? `${nextBill.title.toLowerCase()}${nextBill.due_day ? `, dia ${nextBill.due_day}` : ''}` : ''}
-          </span>
-          <span className="tile-object" data-shared="contas"><MonthStrip mini expenses={expenses.expenses} month={currentMonth} /></span>
-        </Panel>
-
-        <Panel view="desejos" onOpen={open} className="tile">
-          <span className="tile-name">desejos</span>
-          <span className="tile-value is-title">{!ready ? '' : nextWish ? nextWish.title.toLowerCase() : 'nenhum ainda'}</span>
-          <span className="tile-note">{nextWish ? (nextWhen ? (nextWhen === 'já dá' ? 'já dá para comprar' : `dá em ${nextWhen}`) : formatBRL(nextWish.price_cents)) : ''}</span>
-          <span className="tile-object tile-photos" data-shared="desejos" aria-hidden>
-            {queue.slice(0, 3).map((wish) => <span key={wish.id} className="wish-photo"><WishArt wish={wish} /></span>)}
-          </span>
-        </Panel>
+      <div className="index">
+        {rows.map((row) => (
+          <motion.button
+            key={row.view}
+            type="button"
+            className="index-row"
+            data-tile={row.view}
+            whileTap={reduced ? undefined : { scale: 0.975 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+            onClick={() => { haptic('light'); sound.open(); onOpen(row.view) }}
+          >
+            <span className="headline" data-shared={row.view} data-rise>
+              <span className="headline-in">
+                <strong>{row.name}</strong>
+                <span className="headline-figure">{row.ready && <Digits text={row.figure} />}</span>
+              </span>
+            </span>
+            <span className="index-note" data-rise>{row.ready ? row.note : '\u00a0'}</span>
+          </motion.button>
+        ))}
       </div>
-
-      {month.debt && (
-        <button type="button" className="home-debt" data-rise onClick={() => open('contas')}>
-          <Avatar person={month.debt.from} size={32} />
-          <span>{month.debt.from === me ? <>você deve <strong>{formatBRL(month.debt.cents)}</strong> para {month.debt.to}</> : <>{month.debt.from} te deve <strong>{formatBRL(month.debt.cents)}</strong></>}</span>
-          <Icon name="right" size={16} className="row-chevron" />
-        </button>
-      )}
     </Screen>
-  )
-}
-
-/** Painel do início. O objeto dentro dele (data-shared) voa até a tela do módulo (Stage). */
-function Panel({ view, onOpen, className, children }: { view: View; onOpen: (view: View) => void; className: string; children: ReactNode }) {
-  const reduced = useReducedMotion()
-  return (
-    <div data-rise className={`${className}-slot`}>
-      <motion.button
-        type="button"
-        className={className}
-        data-tile={view}
-        whileTap={reduced ? undefined : { scale: 0.965 }}
-        transition={{ type: 'spring', stiffness: 520, damping: 30 }}
-        onClick={() => { sound.open(); onOpen(view) }}
-      >
-        {children}
-      </motion.button>
-    </div>
   )
 }

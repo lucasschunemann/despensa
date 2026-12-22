@@ -167,7 +167,7 @@ function Room({ roomId, user, profile, onProfileChange, onSignOut }: { roomId: s
           <Stage view={view}>
             {(shown) => (
               <>
-                {shown === 'inicio' && <HomeScreen me={person} items={items} expenses={expenses} wishes={wishes} month={month} onOpen={changeView} />}
+                {shown === 'inicio' && <HomeScreen me={person} items={items} expenses={expenses} wishes={wishes} onOpen={changeView} />}
                 {shown === 'lista' && <ListScreen store={items} me={person} onRegisterMarket={(amountCents) => expenses.add({ title: 'Mercado', amountCents, dueDay: null }, { paid: true })} />}
                 {shown === 'contas' && <FinanceScreen store={expenses} me={person} month={month} onMonthChange={setMonth} />}
                 {shown === 'desejos' && <WishesScreen store={wishes} me={person} presence={presence} onRegisterExpense={(title, amountCents) => expenses.add({ title, amountCents, dueDay: null }, { paid: true })} />}
@@ -195,7 +195,7 @@ function Room({ roomId, user, profile, onProfileChange, onSignOut }: { roomId: s
 
 function Loading({ label }: { label: string }) {
   return (
-    <div className="gate on-ground" role="status" aria-live="polite">
+    <div className="gate" role="status" aria-live="polite">
       <div className="gate-inner"><Mark size={44} /><p className="gate-text">{label}</p></div>
     </div>
   )
@@ -203,7 +203,7 @@ function Loading({ label }: { label: string }) {
 
 function Gate({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="gate on-ground">
+    <div className="gate">
       <div className="gate-inner"><Mark size={44} /><h1>{title}</h1>{children}</div>
     </div>
   )

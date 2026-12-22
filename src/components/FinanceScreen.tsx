@@ -9,13 +9,10 @@ import { formatAmount, formatBRL, parseExpenseEntry } from '../lib/money'
 import { sound } from '../lib/sound'
 import type { Expense } from '../lib/types'
 import { PEOPLE } from '../lib/types'
-import { Avatar } from './Avatar'
-import { pulse } from './Ground'
 import { FolderChips, FolderSheet, MoveSheet, type FolderFilter } from './FinanceFolders'
-import { Money } from './Money'
-import { dueUntil, MonthStrip } from './MonthStrip'
-import { Rolling } from './Rolling'
-import { Check, Composer, Dock, Done, Empty, Icon, Screen, Segmented, Sheet, Skeleton, SwipeRow, Toast } from './ui'
+import { Digits } from './Digits'
+import { launch } from './launch'
+import { Check, Composer, Dock, Done, Empty, Fold, Icon, Line, Row, Screen, Segmented, Sheet, Skeleton, SwipeRow, Toast } from './ui'
 
 interface Props {
   store: ExpensesStore
@@ -25,7 +22,7 @@ interface Props {
 }
 
 const splitLabel = (expense: Expense, me: string) =>
-  expense.split === 'meio' ? '½' : expense.split === me ? 'só sua' : `só ${expense.split}`
+  expense.split === me ? 'só sua' : `só ${expense.split}`
 
 export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
   const {
@@ -45,8 +42,9 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
   const [selecting, setSelecting] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [moving, setMoving] = useState(false)
-  /** dia sob o dedo na régua do mês */
-  const [scrub, setScrub] = useState<number | null>(null)
+  const [options, setOptions] = useState(false)
+  /** "vocês estão quites" aparece só logo depois do acerto */
+  const [settled, setSettled] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   const nearBottom = useRef(false)
 
@@ -70,12 +68,6 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
   const entry = parseExpenseEntry(text)
   const today = new Date().getDate()
 
-  const counts = {
-    all: expenses.length,
-    unfiled: expenses.filter((e) => !e.folder_id).length,
-    byFolder: Object.fromEntries(folders.map((f) => [f.id, expenses.filter((e) => e.folder_id === f.id).length])),
-  }
-
   // "mês pago" só na virada, nunca ao abrir um mês que já estava fechado
   const wasDone = useRef<boolean | null>(null)
   useEffect(() => {
@@ -84,12 +76,11 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
     if (!ready || previous === null || previous || !done) return
     sound.complete()
     haptic('success')
-    pulse(document.querySelector('.layer:not([inert]) .hero-value'), 0.9)
     setClosing(true)
     const timer = setTimeout(() => setClosing(false), 1900)
     return () => clearTimeout(timer)
   }, [done, ready])
-  useEffect(() => { wasDone.current = null; setScrub(null) }, [month])
+  useEffect(() => { wasDone.current = null; setSettled(false) }, [month])
 
   const goMonth = (delta: number) => {
     sound.tick()
@@ -98,7 +89,7 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
   }
 
   const pay = (expense: Expense) => {
-    if (expense.status === 'pendente') { sound.cash(); haptic('medium'); pulse(document.querySelector('.layer:not([inert]) .strip'), 0.6) } else { sound.undo(); haptic('light') }
+    if (expense.status === 'pendente') { sound.cash(); haptic('medium'); } else { sound.undo(); haptic('light') }
     togglePaid(expense)
   }
 
@@ -120,6 +111,7 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
     if (!entry) return
     sound.add()
     haptic('light')
+    launch(entry.title)
     add(entry, { recurring, folderId: activeFolder?.id ?? null })
     setText('')
     scrollToEnd()
@@ -149,36 +141,32 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
   return (
     <Screen
       title="contas"
-      aside={(
-        <div className="month-bar" data-rise>
-          <button className="icon-button" onClick={() => goMonth(-1)} aria-label="Mês anterior"><Icon name="left" size={18} /></button>
-          <div className="month-name" aria-live="polite">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span key={month} initial={{ opacity: 0, y: reduced ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : -6 }} transition={{ duration: 0.16 }}>
-                {monthLabel(month)}
-              </motion.span>
-            </AnimatePresence>
-          </div>
-          <button className="icon-button" onClick={() => goMonth(1)} aria-label="Próximo mês"><Icon name="right" size={18} /></button>
-        </div>
+      view="contas"
+      figure={<Digits text={ready ? formatAmount(summary.pendingCents) : ''} />}
+      trailing={ready && (
+        <button type="button" className="navbar-button" aria-label="Mais opções" onClick={() => { haptic('light'); setOptions(true) }}><Icon name="more" size={20} /></button>
       )}
-      hero={(
-        <section className="hero">
-          <div className="hero-top" data-rise>
-          <p className="hero-label">
-            {scrub !== null ? `vence até dia ${scrub}` : `${summary.pendingCents > 0 ? 'falta pagar' : summary.totalCents > 0 ? 'mês pago' : 'nada lançado'}${filter !== 'all' ? ` em ${filterTitle}` : ''}`}
-          </p>
-            {!isCurrentMonth(month) && <button className="link-button" onClick={() => { sound.tick(); haptic('light'); onMonthChange(monthKey()) }}>hoje</button>}
+      head={(
+        <>
+          <Line value={summary.paidCents} max={summary.totalCents} label="Quanto do mês já foi pago" />
+          <div className="head-row" data-rise>
+            <div className="month-bar">
+              <button onClick={() => goMonth(-1)} aria-label="Mês anterior"><Icon name="left" size={16} /></button>
+              <div className="month-name" aria-live="polite">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span key={month} initial={{ opacity: 0, y: reduced ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : -10 }} transition={{ type: 'spring', stiffness: 260, damping: 28 }}>
+                    {monthLabel(month)}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+              <button onClick={() => goMonth(1)} aria-label="Próximo mês"><Icon name="right" size={16} /></button>
+            </div>
+            {isCurrentMonth(month)
+              ? <span>{summary.pendingCents > 0 ? 'falta pagar' : summary.totalCents > 0 ? 'mês pago' : 'nada lançado'}</span>
+              : <button className="link-button" onClick={() => { sound.tick(); haptic('light'); onMonthChange(monthKey()) }}>hoje</button>}
           </div>
-          <div data-rise><Money className="hero-value" cents={scrub !== null ? dueUntil(shown, scrub) : summary.pendingCents > 0 ? summary.pendingCents : summary.paidCents} /></div>
-          {shown.length > 0 && <div data-shared="contas"><MonthStrip key={month} expenses={shown} month={month} onScrub={setScrub} /></div>}
-          {shown.length > 0 && (
-            <p className="hero-line" data-rise>
-              <span><Rolling value={paid.length} /> de {shown.length} pagas</span>
-              <span>{formatAmount(summary.paidCents)} de {formatAmount(summary.totalCents)}</span>
-            </p>
-          )}
-        </section>
+          {folders.length > 0 && <FolderChips folders={folders} active={filter} onChange={(next) => { sound.tick(); setFilter(next); cancelSelection() }} />}
+        </>
       )}
       scrollRef={scroller}
       onScroll={(el) => { nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }}
@@ -229,40 +217,14 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
         </Dock>
       }
     >
-      <AnimatePresence initial={false}>
-        {summary.debt ? (
-          <motion.div key={`debt-${summary.debt.from}-${summary.debt.cents}`} className="debt" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-            <Avatar person={summary.debt.from} size={28} />
-            <span className="debt-text">
-              {summary.debt.from === me
-                ? <>você deve <strong>{formatBRL(summary.debt.cents)}</strong> para {summary.debt.to}</>
-                : <>{summary.debt.from} te deve <strong>{formatBRL(summary.debt.cents)}</strong></>}
-            </span>
-            <button className="btn btn-tinted" onClick={() => { sound.settle(); haptic('success'); settleMonth() }}>acertamos</button>
-          </motion.div>
-        ) : shown.length > 0 ? (
-          <motion.p key="quites" className="quits" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>vocês estão quites</motion.p>
-        ) : null}
-      </AnimatePresence>
-
-      <FolderChips folders={folders} active={filter} counts={counts} onChange={(next) => { sound.tick(); setFilter(next); cancelSelection() }} onAdd={() => setFolderSheet({ folder: null })} />
-      {activeFolder && <button className="link-button folder-edit" onClick={() => setFolderSheet({ folder: activeFolder })}>editar pasta {activeFolder.name}</button>}
-
       {error && <button className="banner" onClick={clearError}>{error}</button>}
       {!ready && <Skeleton rows={3} />}
       {ready && shown.length === 0 && <Empty title={`nada em ${filterTitle}`} hint="escreva abaixo: “luz 180”. ligue “todo mês” para ela voltar sozinha." />}
 
-      {ready && shown.length > 0 && (
-        <div className="section-head">
-          <h2>{pending.length > 0 ? 'a pagar' : 'tudo pago'}{pending.length > 0 && <small><Rolling value={pending.length} /></small>}</h2>
-          <button className="link-button" onClick={() => { sound.tick(); if (selecting) cancelSelection(); else setSelecting(true) }}>{selecting ? 'cancelar' : 'selecionar'}</button>
-        </div>
-      )}
-
       <ul className="list">
         <AnimatePresence initial={false} mode="popLayout">
           {pending.map((expense) => (
-            <SwipeRow key={expense.id} className={scrub !== null && (expense.due_day ?? 99) > scrub ? 'is-dimmed' : ''} lead={{ label: 'pagar', onTrigger: () => pay(expense) }} onRemove={() => handleRemove(expense)} onPress={() => (selecting ? toggleSelection(expense) : setEditing(expense))} disabled={selecting}>
+            <SwipeRow key={expense.id} lead={{ label: 'pagar', onTrigger: () => pay(expense) }} onRemove={() => handleRemove(expense)} onPress={() => (selecting ? toggleSelection(expense) : setEditing(expense))} disabled={selecting}>
               <BillRow {...rowProps(expense)} overdue={Boolean(expense.due_day && expense.due_day < today && isCurrentMonth(month))} />
             </SwipeRow>
           ))}
@@ -270,10 +232,9 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
       </ul>
 
       {paid.length > 0 && (
-        <>
-          <div className="section-head"><h2>pagas<small>{paid.length}</small></h2></div>
+        <Fold label="pagas" count={paid.length}>
           <ul className="list">
-            <AnimatePresence initial={false} mode="popLayout">
+            <AnimatePresence initial={false}>
               {paid.map((expense) => (
                 <SwipeRow key={expense.id} onPress={() => (selecting ? toggleSelection(expense) : setEditing(expense))} disabled={selecting}>
                   <BillRow {...rowProps(expense)} overdue={false} />
@@ -281,8 +242,31 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
               ))}
             </AnimatePresence>
           </ul>
-        </>
+        </Fold>
       )}
+
+      <AnimatePresence initial={false} mode="popLayout">
+        {summary.debt ? (
+          <motion.div key="divida" className="debt" layout={reduced ? false : 'position'} data-rise initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 30 }}>
+            <span>
+              {summary.debt.from === me
+                ? <>você deve {formatBRL(summary.debt.cents)} para {summary.debt.to}</>
+                : <>{summary.debt.from} te deve {formatBRL(summary.debt.cents)}</>}
+            </span>
+            <button className="link-button" onClick={() => { sound.settle(); haptic('success'); settleMonth(); setSettled(true) }}>acertamos</button>
+          </motion.div>
+        ) : settled ? (
+          <motion.p key="quites" className="quits" role="status" initial={{ opacity: 0, y: reduced ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>vocês estão quites</motion.p>
+        ) : null}
+      </AnimatePresence>
+
+      <Sheet open={options} onClose={() => setOptions(false)} title="contas">
+        <div className="group-body">
+          <Row title="nova pasta" onClick={() => { setOptions(false); setFolderSheet({ folder: null }) }} />
+          {activeFolder && <Row title={`editar pasta ${activeFolder.name}`} onClick={() => { setOptions(false); setFolderSheet({ folder: activeFolder }) }} />}
+          {shown.length > 0 && <Row title="selecionar contas" onClick={() => { sound.tick(); setOptions(false); setSelecting(true) }} />}
+        </div>
+      </Sheet>
 
       <EditExpenseSheet
         expense={editing}
@@ -311,7 +295,8 @@ export function FinanceScreen({ store, me, month, onMonthChange }: Props) {
         open={folderSheet !== null}
         folder={folderSheet?.folder ?? null}
         onClose={() => setFolderSheet(null)}
-        onSave={(name, color) => {
+        onSave={(name) => {
+          const color = folderSheet?.folder?.color ?? 'slate'
           if (folderSheet?.folder) editFolder(folderSheet.folder, name, color)
           else addFolder(name, color)
           setFolderSheet(null)
@@ -342,24 +327,21 @@ function BillRow({ expense, me, selecting, selected, onToggleSelect, onPay, over
   const paid = expense.status === 'pago'
   const meta = [
     paid
-      ? expense.paid_by ? `paga por ${expense.paid_by === me ? 'você' : expense.paid_by}` : 'paga'
-      : expense.due_day ? `vence dia ${expense.due_day}` : 'sem vencimento',
-    expense.recurrence_id ? 'todo mês' : null,
+      ? expense.paid_by ? `paga por ${expense.paid_by === me ? 'você' : expense.paid_by}` : null
+      : expense.due_day ? `${overdue ? 'venceu' : 'vence'} dia ${expense.due_day}` : null,
     expense.split !== 'meio' ? splitLabel(expense, me) : null,
     expense.settled ? 'acertada' : null,
   ].filter(Boolean)
   return (
     <div className={`item bill${paid ? ' is-done' : ''}`}>
-      {selecting && <Check checked={selected} onClick={() => onToggleSelect(expense)} label={`${selected ? 'Desmarcar' : 'Selecionar'} ${expense.title}`} />}
+      {selecting
+        ? <Check checked={selected} onClick={() => onToggleSelect(expense)} label={`${selected ? 'Desmarcar' : 'Selecionar'} ${expense.title}`} />
+        : <Check checked={paid} onClick={() => onPay(expense)} label={`${paid ? 'Desmarcar' : 'Pagar'} ${expense.title}`} />}
       <span className="item-text">
         <span className="item-name">{expense.title}</span>
-        <span className={`item-meta${overdue ? ' is-overdue' : ''}`}>
-          {paid && expense.paid_by && <Avatar person={expense.paid_by} size={15} />}
-          {meta.join(' · ')}
-        </span>
+        {meta.length > 0 && <span className={`item-meta${overdue ? ' is-overdue' : ''}`}>{meta.join(' · ')}</span>}
       </span>
       <span className="item-amount">{formatAmount(expense.amount_cents)}</span>
-      {!selecting && <Check checked={paid} onClick={() => onPay(expense)} label={`${paid ? 'Desmarcar' : 'Pagar'} ${expense.title}`} />}
     </div>
   )
 }

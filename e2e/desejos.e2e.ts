@@ -29,7 +29,8 @@ test('editar nome, preço e nível pela folha', async ({ page }) => {
   await page.getByRole('radio', { name: 'quero muito' }).click()
   await page.getByRole('button', { name: 'salvar' }).click()
   await expect(row(page, 'Panelas de ferro')).toContainText('950,00')
-  await expect(row(page, 'Panelas de ferro')).toContainText('quero muito')
+  await row(page, 'Panelas de ferro').locator('.item-name').click()
+  await expect(page.getByRole('radio', { name: 'quero muito' })).toHaveAttribute('aria-checked', 'true')
 })
 
 test('realizar arrastando pergunta quanto foi e lança nas contas', async ({ page }) => {
@@ -38,7 +39,7 @@ test('realizar arrastando pergunta quanto foi e lança nas contas', async ({ pag
   await expect(dialog).toBeVisible()
   await dialog.getByRole('button', { name: 'lançar nas contas' }).click()
   await expect(page.locator('.toast')).toContainText('lançado nas contas')
-  await expect(page.locator('.section-head', { hasText: 'já compramos' })).toContainText('2')
+  await expect(page.locator('.fold-head', { hasText: 'já compramos' })).toContainText('2')
 })
 
 test('o cofre diz quando cada desejo sai', async ({ page }) => {
@@ -54,24 +55,4 @@ test('guardar mais por mês adianta a fila na hora', async ({ page }) => {
   await slider.fill('0')
   await expect(page.locator('.wish-when')).toHaveCount(0)
   await expect(page.locator('.summary-note')).toContainText('arraste')
-})
-
-test('as capas passam com o dedo, e a do meio abre a edição', async ({ page }) => {
-  const covers = page.getByRole('group', { name: 'Capas dos desejos' })
-  await expect(page.locator('.cover-caption')).toContainText('Abajur de mesa')
-  const box = (await covers.boundingBox())!
-  const y = box.y + 80
-  await page.mouse.move(box.x + 220, y)
-  await page.mouse.down()
-  for (let i = 1; i <= 8; i++) {
-    await page.mouse.move(box.x + 220 - i * 14, y)
-    await page.waitForTimeout(24)
-  }
-  await page.waitForTimeout(120)
-  await page.mouse.up()
-  await expect(page.locator('.cover-caption')).toContainText('Cafeteira italiana')
-  // soltar o dedo não abriu nada; tocar na capa do meio abre
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await covers.getByRole('button', { name: 'Editar Cafeteira italiana' }).click()
-  await expect(page.getByRole('textbox', { name: 'Editar desejo' })).toHaveValue(/Cafeteira/)
 })

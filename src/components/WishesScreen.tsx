@@ -9,13 +9,13 @@ import { formatBRL, parseExpenseEntry, toCents } from '../lib/money'
 import { sound } from '../lib/sound'
 import type { Wish } from '../lib/types'
 import { WANT_LABEL } from '../lib/types'
-import { forecast, sortWishes, totalDream, whenLabel } from '../lib/wishes'
+import { forecast, sortWishes, whenLabel } from '../lib/wishes'
 import { Avatar } from './Avatar'
-import { Covers, WishArt } from './Covers'
-import { pulse } from './Ground'
+import { Digits } from './Digits'
 import { InlineAmount } from './InlineAmount'
+import { launch } from './launch'
 import { Money } from './Money'
-import { Composer, Dock, Empty, Icon, Screen, Segmented, Sheet, Skeleton, SwipeRow, Toast } from './ui'
+import { Composer, Dock, Empty, Fold, Icon, Screen, Segmented, Sheet, Skeleton, SwipeRow, Toast } from './ui'
 
 interface Props {
   store: WishesStore
@@ -53,13 +53,13 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
   const savingsMax = Math.max(300000, Math.ceil(savingsCents / 50000) * 50000)
   const plan = forecast(wanting, draft)
   const whenOf = (wish: Wish) => whenLabel(plan.get(wish.id)?.monthsAway ?? null)
-  const total = totalDream(wanting)
   const last = wanting.at(-1)
   const lastWhen = last ? whenLabel(plan.get(last.id)?.monthsAway ?? null) : null
   const entry = parseExpenseEntry(text)
 
   const handleAdd = () => {
     if (!entry) return
+    launch(entry.title)
     add(entry.title, entry.amountCents)
     sound.add()
     haptic('light')
@@ -71,7 +71,6 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
     setEditing(null)
     if (wish.status === 'querendo') {
       sound.shimmer()
-      pulse(document.querySelector('.layer:not([inert]) .covers'), 0.8)
       haptic('medium')
       if (onRegisterExpense) setTimeout(() => setBought(wish), 250)
     } else {
@@ -92,44 +91,44 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
   return (
     <Screen
       title="desejos"
-      hero={(
+      view="desejos"
+      figure={<Digits text={ready ? String(wanting.length) : ''} />}
+      head={(
         <>
-          {wanting.length > 0 && <Covers wishes={wanting} whenOf={whenOf} onOpen={setEditing} />}
-          <section className="hero savings" data-rise>
-            <div className="savings-line">
-              <p className="hero-label">guardando por mês</p>
-              <InlineAmount cents={draft} label="Quanto dá para guardar por mês" onChange={setSavings}>
-                <Money className="savings-value" cents={draft} />
-              </InlineAmount>
-            </div>
-            <input
-              type="range"
-              className="range"
-              aria-label="Guardar por mês"
-              aria-valuetext={formatBRL(draft)}
-              min={0}
-              max={savingsMax}
-              step={5000}
-              value={draft}
-              style={{ '--fill-at': `${(draft / savingsMax) * 100}%` } as CSSProperties}
-              onChange={(e) => {
-                const next = Number(e.target.value)
-                if (Math.floor(next / 10000) !== Math.floor(draft / 10000)) { haptic('light'); sound.tick() }
-                setDraft(next)
-              }}
-              onPointerUp={commitDraft}
-              onTouchEnd={commitDraft}
-              onKeyUp={commitDraft}
-              onBlur={commitDraft}
-            />
-            {wanting.length > 0 && (
-              <p className="summary-note">
-                {draft > 0 && lastWhen
-                  ? `${wanting.length} ${wanting.length === 1 ? 'desejo' : 'desejos'}, ${formatBRL(total)}. a fila inteira sai ${lastWhen === 'já dá' ? 'agora' : `em ${lastWhen}`}.`
-                  : 'arraste para dizer quanto dá para guardar e ver quando cada um sai.'}
-              </p>
-            )}
-          </section>
+          <input
+            data-rise
+            type="range"
+            className="range"
+            aria-label="Guardar por mês"
+            aria-valuetext={formatBRL(draft)}
+            min={0}
+            max={savingsMax}
+            step={5000}
+            value={draft}
+            style={{ '--fill-at': `${(draft / savingsMax) * 100}%` } as CSSProperties}
+            onChange={(e) => {
+              const next = Number(e.target.value)
+              if (Math.floor(next / 10000) !== Math.floor(draft / 10000)) { haptic('light'); sound.tick() }
+              setDraft(next)
+            }}
+            onPointerUp={commitDraft}
+            onTouchEnd={commitDraft}
+            onKeyUp={commitDraft}
+            onBlur={commitDraft}
+          />
+          <div className="head-row" data-rise>
+            <span>guardando por mês</span>
+            <InlineAmount cents={draft} label="Quanto dá para guardar por mês" onChange={setSavings}>
+              <Money cents={draft} />
+            </InlineAmount>
+          </div>
+          {wanting.length > 0 && (
+            <p className="summary-note" data-rise>
+              {draft > 0 && lastWhen
+                ? `a fila inteira sai ${lastWhen === 'já dá' ? 'agora' : `em ${lastWhen}`}`
+                : 'arraste para dizer quanto dá para guardar'}
+            </p>
+          )}
         </>
       )}
       scrollRef={scroller}
@@ -163,7 +162,7 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
       {!ready && <Skeleton rows={3} />}
       {ready && wishes.length === 0 && <Empty title="nenhum desejo ainda" hint="escreva abaixo: “abajur 320”. depois abra o desejo para pôr a foto." />}
 
-      <ul className="list wish-list">
+      <ul className="list">
         <AnimatePresence initial={false} mode="popLayout">
           {wanting.flatMap((wish, i) => {
             const when = whenOf(wish)
@@ -183,10 +182,9 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
       </ul>
 
       {got.length > 0 && (
-        <>
-          <div className="section-head"><h2>já compramos<small>{got.length}</small></h2></div>
-          <ul className="list wish-list">
-            <AnimatePresence initial={false} mode="popLayout">
+        <Fold label="já compramos" count={got.length}>
+          <ul className="list">
+            <AnimatePresence initial={false}>
               {got.map((wish) => (
                 <SwipeRow key={wish.id} onRemove={() => handleRemove(wish)} onPress={() => setEditing(wish)}>
                   <WishRow wish={wish} me={me} onToggleWant={toggleWant} />
@@ -194,7 +192,7 @@ export function WishesScreen({ store, me, presence, onRegisterExpense }: Props) 
               ))}
             </AnimatePresence>
           </ul>
-        </>
+        </Fold>
       )}
 
       <EditWishSheet
@@ -229,19 +227,12 @@ function WishRow({ wish, me, onToggleWant }: { wish: Wish; me: string; onToggleW
   const reduced = useReducedMotion()
   const mine = wish.wanted_by.includes(me)
   const bought = wish.status === 'comprado'
-  const meta = bought ? formatBRL(wish.price_cents) : `${formatBRL(wish.price_cents)} · ${WANT_LABEL[wish.want_level]}`
-  const note = bought
-    ? `comprado${wish.bought_by ? ` por ${wish.bought_by === me ? 'você' : wish.bought_by}` : ''}`
-    : null
   return (
     <div className={`item wish${bought ? ' is-done' : ''}`}>
-      <span className="wish-photo" aria-hidden>
-        <WishArt wish={wish} />
-      </span>
+      {wish.image_url && <img className="wish-photo" src={wish.image_url} alt="" draggable={false} />}
       <span className="item-text">
         <span className="item-name">{wish.title}</span>
-        <span className="item-meta">{meta}</span>
-        {note && <span className="item-note">{note}</span>}
+        <span className="item-meta">{formatBRL(wish.price_cents)}{bought && wish.bought_by ? ` · comprado por ${wish.bought_by === me ? 'você' : wish.bought_by}` : ''}</span>
       </span>
       <button
         type="button"
@@ -250,10 +241,18 @@ function WishRow({ wish, me, onToggleWant }: { wish: Wish; me: string; onToggleW
         aria-label={mine ? 'Tirar meu coração' : 'Também quero'}
         onClick={() => { haptic(mine ? 'light' : 'medium'); onToggleWant(wish) }}
       >
-        <motion.span className="want-heart" initial={false} animate={mine && !reduced ? { scale: [1, 1.35, 1] } : { scale: 1 }} transition={{ duration: 0.36, ease: [0.32, 0.72, 0, 1] }}>
-          <Icon name="heart" size={24} />
+        <span className="want-who">
+          <AnimatePresence initial={false} mode="popLayout">
+            {wish.wanted_by.map((person) => (
+              <motion.span key={person} layout={!reduced} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0, opacity: 0 }} transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 24 }}>
+                <Avatar person={person} size={18} />
+              </motion.span>
+            ))}
+          </AnimatePresence>
+        </span>
+        <motion.span className="want-heart" initial={false} animate={mine && !reduced ? { scale: [1, 1.3, 1] } : { scale: 1 }} transition={{ duration: 0.45, ease: [0.32, 0.72, 0, 1] }}>
+          <Icon name="heart" size={22} />
         </motion.span>
-        {wish.wanted_by.length > 0 && <span className="want-who">{wish.wanted_by.map((person) => <Avatar key={person} person={person} size={16} />)}</span>}
       </button>
     </div>
   )

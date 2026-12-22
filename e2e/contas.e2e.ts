@@ -6,16 +6,18 @@ test.beforeEach(async ({ page }) => {
 })
 
 const row = (page: Page, name: string) => page.locator('.swipe', { hasText: name })
+const paid = (page: Page) => page.locator('.fold-head', { hasText: 'pagas' })
 
 test('pagar pelo círculo move a conta para as pagas', async ({ page }) => {
-  await expect(page.locator('.section-head', { hasText: 'a pagar' })).toBeVisible()
   await page.getByRole('checkbox', { name: 'Pagar Academia' }).click()
+  await expect(paid(page)).toContainText('3')
+  await paid(page).click()
   await expect(page.getByRole('checkbox', { name: 'Desmarcar Academia' })).toBeVisible()
-  await expect(page.locator('.section-head', { hasText: 'pagas' })).toContainText('3')
 })
 
 test('pagar arrastando para a direita', async ({ page }) => {
   await swipe(page, row(page, 'Luz').locator('.swipe-face'), 120)
+  await paid(page).click()
   await expect(page.getByRole('checkbox', { name: 'Desmarcar Luz' })).toBeVisible()
 })
 
@@ -24,7 +26,7 @@ test('arrastar para apagar começando no círculo não paga a conta', async ({ p
   await swipe(page, row(page, 'Academia').locator('.swipe-face'), -120)
   await tapCenter(page, row(page, 'Academia').locator('.swipe-trail'))
   await expect(row(page, 'Academia')).toHaveCount(0)
-  await expect(page.locator('.section-head', { hasText: 'pagas' })).toContainText('2')
+  await expect(paid(page)).toContainText('2')
 })
 
 test('apagar conta que se repete pergunta o alcance', async ({ page }) => {
@@ -62,13 +64,14 @@ test('acertamos zera a dívida', async ({ page }) => {
 })
 
 test('cria pasta e move várias contas de uma vez', async ({ page }) => {
-  await page.getByRole('button', { name: 'Nova pasta' }).click()
+  await page.getByRole('button', { name: 'Mais opções' }).click()
+  await page.getByRole('button', { name: 'nova pasta' }).click()
   await page.getByRole('textbox', { name: 'Nome da pasta' }).fill('serviços')
-  await page.getByRole('radio', { name: 'Cor mint' }).click()
   await page.getByRole('button', { name: 'criar pasta' }).click()
   await expect(page.locator('.chip', { hasText: 'serviços' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'selecionar' }).click()
+  await page.getByRole('button', { name: 'Mais opções' }).click()
+  await page.getByRole('button', { name: 'selecionar contas' }).click()
   await row(page, 'Aluguel').locator('.item-name').click()
   await row(page, 'Luz').locator('.item-name').click()
   await expect(page.locator('.selection-bar')).toContainText('2 selecionadas')
@@ -98,11 +101,12 @@ test('mostra conta já na primeira tela e mantém o campo acima da barra', async
 })
 
 test('sheet cabe acima do teclado', async ({ page }) => {
-  await page.getByRole('button', { name: 'Nova pasta' }).click()
+  await page.getByRole('button', { name: 'Mais opções' }).click()
+  await page.getByRole('button', { name: 'nova pasta' }).click()
   await expect(page.getByRole('textbox', { name: 'Nome da pasta' })).toBeFocused()
   // é o mesmo valor que useViewportFit escreve quando a visualViewport encolhe com o teclado
   await page.evaluate(() => document.documentElement.style.setProperty('--app-height', '430px'))
-  const sheet = page.locator('.sheet')
+  const sheet = page.getByRole('dialog', { name: 'nova pasta' })
   await expect(sheet).toBeVisible()
   // espera a mola assentar
   await expect.poll(async () => { const b = await sheet.boundingBox(); return b ? Math.round(b.y + b.height) : 0 }).toBeLessThanOrEqual(431)
@@ -110,17 +114,9 @@ test('sheet cabe acima do teclado', async ({ page }) => {
   expect(box!.y).toBeGreaterThanOrEqual(0)
 })
 
-test('passar o dedo na régua do mês mostra quanto vence até o dia', async ({ page }) => {
-  const strip = page.getByRole('slider', { name: 'Quanto vence até o dia' })
-  const box = (await strip.boundingBox())!
-  await page.mouse.move(box.x + 4, box.y + 20)
-  await page.mouse.down()
-  // Academia vence dia 5 e Aluguel dia 10: no meio do dia 7 só a primeira conta
-  const days = Number(await strip.getAttribute('aria-valuemax'))
-  await page.mouse.move(box.x + (box.width / days) * 6.5, box.y + 20, { steps: 4 })
-  await expect(page.locator('.hero-label')).toHaveText('vence até dia 7')
-  await expect(page.locator('.hero-value .sr-only')).toHaveText(/179,00/)
-  await expect(page.locator('.swipe.is-dimmed')).toHaveCount(2)
-  await page.mouse.up()
-  await expect(page.locator('.hero-label')).toHaveText('falta pagar')
+test('trocar de mês e voltar para hoje', async ({ page }) => {
+  await page.getByRole('button', { name: 'Próximo mês' }).click()
+  await expect(page.locator('.month-name')).not.toContainText(new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date()))
+  await page.getByRole('button', { name: 'hoje', exact: true }).click()
+  await expect(row(page, 'Aluguel')).toHaveCount(1)
 })

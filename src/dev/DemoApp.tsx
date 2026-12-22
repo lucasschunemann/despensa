@@ -351,7 +351,7 @@ export default function DemoApp() {
           <Stage view={view}>
             {(shown) => (
               <>
-            {shown === 'inicio' && <HomeScreen me="Lucas" items={itemsStore} expenses={expensesStore} wishes={wishesStore} month={month} onOpen={changeView} />}
+            {shown === 'inicio' && <HomeScreen me="Lucas" items={itemsStore} expenses={expensesStore} wishes={wishesStore} onOpen={changeView} />}
             {shown === 'lista' && <ListScreen store={itemsStore} me="Lucas" onRegisterMarket={(amountCents) => expensesStore.add({ title: 'Mercado', amountCents, dueDay: null }, { paid: true })} />}
             {shown === 'contas' && <FinanceScreen store={expensesStore} me="Lucas" month={month} onMonthChange={setMonth} />}
             {shown === 'desejos' && <WishesScreen store={wishesStore} me="Lucas" presence={presence} onRegisterExpense={(title, amountCents) => expensesStore.add({ title, amountCents, dueDay: null }, { paid: true })} />}

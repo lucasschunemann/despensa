@@ -6,16 +6,13 @@ import { eggFor } from '../lib/eggs'
 import { haptic } from '../lib/haptics'
 import { formatBRL, toCents } from '../lib/money'
 import { parseEntry } from '../lib/parse'
-import { productEmoji } from '../lib/products'
 import { sound } from '../lib/sound'
 import type { Item } from '../lib/types'
 import { Avatar } from './Avatar'
 import { Digits } from './Digits'
-import { pulse } from './Ground'
-import { flyToJar, Jar } from './Jar'
-import { Rolling } from './Rolling'
+import { launch } from './launch'
 import { Toss } from './Toss'
-import { Check, Composer, Dock, Empty, Icon, Screen, Shell, Sheet, Skeleton, SwipeRow, Toast } from './ui'
+import { Check, Composer, Dock, Empty, Fold, Icon, Line, Screen, Shell, Sheet, Skeleton, SwipeRow, Toast } from './ui'
 
 interface Props {
   store: ItemsStore
@@ -28,15 +25,6 @@ const REACTIONS = ['❤️', '😂', '👍', '🔥', '😮', '🙏']
 
 const normalize = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-/** O emoji do produto (dicionário local) ou a inicial, quando a palavra não está lá. */
-function ProductMark({ name }: { name: string }) {
-  const emoji = productEmoji(name)
-  return <span className={emoji ? 'product-mark' : 'product-mark is-initial'} aria-hidden>{emoji ?? name.charAt(0).toUpperCase()}</span>
-}
-
-/** O que vai para dentro do pote: o emoji do produto, ou uma sacola quando não há um. */
-export const jarItem = (item: Item) => ({ id: item.id, emoji: productEmoji(item.name) ?? '🛍️' })
-
 export function ListScreen({ store, me, onRegisterMarket }: Props) {
   const { items, arrivals, ready, error, clearError, add, toggle, edit, remove, restore, finishShopping } = store
   const shell = useContext(Shell)
@@ -44,13 +32,12 @@ export function ListScreen({ store, me, onRegisterMarket }: Props) {
 
   const [text, setText] = useState('')
   const [search, setSearch] = useState('')
-  const [celebrating, setCelebrating] = useState(false)
+  const [searching, setSearching] = useState(false)
   const [egg, setEgg] = useState<{ id: number; emoji: string } | null>(null)
   const [editing, setEditing] = useState<Item | null>(null)
   const [finishing, setFinishing] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [deleted, setDeleted] = useState<Item | null>(null)
-  const [cartOpen, setCartOpen] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   // começa falso: ao abrir, a lista aparece do começo; só acompanha o fim depois de rolar até lá
   const nearBottom = useRef(false)
@@ -75,14 +62,13 @@ export function ListScreen({ store, me, onRegisterMarket }: Props) {
     const previous = wasAllPicked.current
     wasAllPicked.current = allPicked
     if (!ready || previous === null || previous || !allPicked) return
-    const start = setTimeout(() => { sound.complete(); haptic('success') }, 950)
-    setCelebrating(true)
-    const stop = setTimeout(() => setCelebrating(false), 2200)
-    return () => { clearTimeout(start); clearTimeout(stop) }
+    const start = setTimeout(() => { sound.complete(); haptic('success') }, 350)
+    return () => clearTimeout(start)
   }, [allPicked, ready])
 
   const handleAdd = () => {
     if (!entry) return
+    launch(entry.name)
     add(entry.name, entry.quantity)
     const found = eggFor(entry.name)
     if (found) setEgg({ id: Date.now(), emoji: found.emoji })
@@ -112,37 +98,37 @@ export function ListScreen({ store, me, onRegisterMarket }: Props) {
     setDeleted(item)
   }
 
-  const subtitle = !ready || items.length === 0 ? undefined : (
-    <>
-      <p className="market-count">{allPicked ? 'tudo no carrinho' : <>{onShelf.length === 1 ? 'falta' : 'faltam'} <Digits text={String(onShelf.length)} /></>}</p>
-      <p>{inCart.length} de {items.length} no carrinho</p>
-      <AnimatePresence initial={false}>
-        {inCart.length > 0 && (
-          <motion.button
-            key="finalizar"
-            type="button"
-            className={`btn market-finish ${allPicked ? 'btn-primary' : 'btn-tinted'}`}
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.85 }}
-            transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 480, damping: 30 }}
-            onClick={() => { haptic('light'); setFinishing(true) }}
-          >
-            finalizar compra
-          </motion.button>
-        )}
-      </AnimatePresence>
-    </>
-  )
+  const closeSearch = () => { setSearching(false); setSearch('') }
 
   return (
     <Screen
       title="mercado"
-      subtitle={subtitle}
-      aside={ready && (
-        <div className="jar-slot" data-shared="lista" role={items.length ? 'progressbar' : undefined} aria-label={items.length ? 'Itens no carrinho' : undefined} aria-valuemin={0} aria-valuemax={items.length || undefined} aria-valuenow={items.length ? inCart.length : undefined}>
-          <Jar size={124} full={celebrating} progress={items.length ? inCart.length / items.length : 0} items={inCart.map(jarItem)} />
-        </div>
+      view="lista"
+      figure={<Digits text={ready ? String(onShelf.length) : ''} />}
+      trailing={(items.length > 0 || searching) && (
+        <button type="button" className="navbar-button" aria-label={searching ? 'Fechar busca' : 'Buscar'} onClick={() => { haptic('light'); if (searching) closeSearch(); else setSearching(true) }}>
+          <Icon name={searching ? 'close' : 'search'} size={20} />
+        </button>
+      )}
+      head={(
+        <>
+          <Line value={inCart.length} max={items.length} label="Itens no carrinho" />
+          <AnimatePresence initial={false}>
+            {inCart.length > 0 && !allPicked && (
+              <motion.div key="andamento" className="head-row" data-rise initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                <span>{inCart.length} de {items.length} no carrinho</span>
+                <button type="button" className="link-button" onClick={() => { haptic('light'); setFinishing(true) }}>finalizar compra</button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <AnimatePresence initial={false}>
+            {searching && (
+              <motion.label className="search" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 44 }} exit={{ opacity: 0, height: 0 }} transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 30 }}>
+                <input type="search" autoFocus aria-label="Buscar na lista" placeholder="buscar" value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') closeSearch() }} />
+              </motion.label>
+            )}
+          </AnimatePresence>
+        </>
       )}
       scrollRef={scroller}
       onScroll={(el) => { nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }}
@@ -173,29 +159,25 @@ export function ListScreen({ store, me, onRegisterMarket }: Props) {
             placeholder="o que está faltando?"
             label="Novo item"
             onFocus={() => scrollToEnd()}
-            chip={entry && (productEmoji(entry.name) || entry.quantity) ? <>{productEmoji(entry.name)}{entry.quantity ? ` ${entry.quantity}` : ''}</> : null}
+            chip={entry?.quantity}
           />
         </Dock>
       }
     >
-      {ready && (items.length > 5 || search) && (
-        <div className="market-tools">
-          <label className="search">
-            <Icon name="search" size={16} />
-            <input type="search" aria-label="Buscar na lista" placeholder="buscar" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </label>
-        </div>
-      )}
-
       {error && <button className="banner" onClick={clearError}>{error}</button>}
 
       {!ready && <Skeleton />}
       {ready && items.length === 0 && <Empty title="nada faltando" hint="escreva abaixo. a quantidade pode vir junto: “2 leite”." />}
+      {ready && allPicked && (
+        <Empty title="tudo no carrinho">
+          <button type="button" className="btn btn-primary" onClick={() => { haptic('light'); setFinishing(true) }}>finalizar compra</button>
+        </Empty>
+      )}
       {search && visible.length === 0 && (
-        <p className="search-empty" role="status">nada pendente com “{search}”. <button onClick={() => setSearch('')}>ver toda a lista</button></p>
+        <p className="search-empty" role="status">nada pendente com “{search}”. <button onClick={closeSearch}>ver toda a lista</button></p>
       )}
 
-      <ul className="list market-list">
+      <ul className="list">
         <AnimatePresence initial={false} mode="popLayout">
           {visible.map((item) => (
             <MarketRow key={item.id} item={item} me={me} fresh={arrivals.includes(item.id)} onPick={handlePick} onEdit={setEditing} onRemove={handleRemove} />
@@ -204,28 +186,16 @@ export function ListScreen({ store, me, onRegisterMarket }: Props) {
       </ul>
 
       {inCart.length > 0 && (
-        <section className="cart">
-          <div className="cart-bar">
-            <button className="cart-head" onClick={() => setCartOpen((v) => !v)} aria-expanded={cartOpen}>
-              <Icon name="right" size={14} className={`cart-caret${cartOpen ? ' is-open' : ''}`} />
-              <span>no carrinho</span>
-              <span className="cart-count"><Rolling value={inCart.length} /></span>
-            </button>
-          </div>
-          <AnimatePresence initial={false}>
-            {cartOpen && (
-              <motion.ul className="list cart-items" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 40 }}>
-                {inCart.map((item) => (
-                  <li key={item.id} className="item is-done">
-                    <ProductMark name={item.name} />
-                    <span className="item-text"><span className="item-name">{item.name}</span></span>
-                    <Check checked onClick={() => handleReturn(item)} label={`Devolver ${item.name} à lista`} />
-                  </li>
-                ))}
-              </motion.ul>
-            )}
-          </AnimatePresence>
-        </section>
+        <Fold label="no carrinho" count={inCart.length}>
+          <ul className="list">
+            {inCart.map((item) => (
+              <li key={item.id} className="item is-done">
+                <Check checked onClick={() => handleReturn(item)} label={`Devolver ${item.name} à lista`} />
+                <span className="item-text"><span className="item-name">{item.name}</span></span>
+              </li>
+            ))}
+          </ul>
+        </Fold>
       )}
 
       <EditItemSheet
@@ -246,7 +216,6 @@ export function ListScreen({ store, me, onRegisterMarket }: Props) {
           sound.complete()
           haptic('success')
           finishShopping()
-          pulse(document.querySelector('.layer:not([inert]) [data-jar]'), 0.9)
           setFinishing(false)
           if (cents && onRegisterMarket) {
             onRegisterMarket(cents)
@@ -263,30 +232,19 @@ export function ListScreen({ store, me, onRegisterMarket }: Props) {
 function MarketRow({ item, me, fresh, onPick, onEdit, onRemove }: { item: Item; me: string; fresh: boolean; onPick: (item: Item) => void; onEdit: (item: Item) => void; onRemove: (item: Item) => void }) {
   const reduced = useReducedMotion()
   const [checking, setChecking] = useState(false)
-  const mark = useRef<HTMLSpanElement>(null)
-  // o check desenha primeiro; só então o item sai da lista
+  // o círculo enche e o risco atravessa o nome; só então o item sai da lista
   const pick = () => {
     if (checking) return
     setChecking(true)
-    setTimeout(() => {
-      flyToJar(jarItem(item).emoji, mark.current)
-      onPick(item)
-    }, reduced ? 0 : 200)
+    setTimeout(() => onPick(item), reduced ? 0 : 360)
   }
   return (
     <SwipeRow className={fresh ? 'is-fresh' : ''} lead={{ label: 'pegar', onTrigger: pick }} onRemove={() => onRemove(item)} onPress={() => onEdit(item)}>
       <div className="item">
-        <span ref={mark}><ProductMark name={item.name} /></span>
-        <span className="item-text">
-          <span className={`item-name${checking ? ' is-struck' : ''}`}>{item.name}</span>
-          {(item.quantity || item.added_by !== me) && (
-            <span className="item-meta">
-              {item.quantity && <span>{item.quantity}</span>}
-              {item.added_by !== me && <Avatar person={item.added_by} size={15} />}
-            </span>
-          )}
-        </span>
         <Check checked={checking} onClick={pick} label={`Pegar ${item.name}`} />
+        <span className="item-text"><span className={`item-name${checking ? ' is-struck' : ''}`}>{item.name}</span></span>
+        {item.quantity && <span className="item-side">{item.quantity}</span>}
+        {item.added_by !== me && <Avatar person={item.added_by} size={18} />}
       </div>
     </SwipeRow>
   )
